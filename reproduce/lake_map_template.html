@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Zealand lake elevation grids</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { font: 14px system-ui, sans-serif; margin: 0; color: #172b3b; }
+    .layout { display: flex; height: 100vh; }
+    aside { width: 360px; max-width: 46%; overflow: auto; padding: 16px; background: #f7fafb; }
+    #map { flex: 1; background: #dce5eb; }
+    h1 { font-size: 19px; margin: 0 0 8px; }
+    p { line-height: 1.4; }
+    input, select { width: 100%; padding: 8px; margin: 4px 0; font: inherit; }
+    button { font: inherit; cursor: pointer; }
+    .lake { border-top: 1px solid #d5e0e5; padding: 10px 0; }
+    .lake button { border: 0; background: none; padding: 0; color: #075d8d; text-align: left; font-weight: 650; }
+    .lake small { display: block; margin-top: 4px; line-height: 1.45; }
+    .missing { color: #9c4b14; }
+    .links a { margin-right: 10px; }
+    #error { color: #a00000; font-weight: bold; }
+    #legend { padding: 8px; background: white; border: 1px solid #d5e0e5; line-height: 1.4; }
+    .gradient { height: 12px; margin: 5px 0; background: linear-gradient(to right,#440154,#3b528b,#21918c,#5ec962,#fde725); }
+    @media (max-width: 650px) {
+      .layout { flex-direction: column-reverse; }
+      aside { width: 100%; max-width: none; height: 46%; }
+      #map { min-height: 54%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <h1>Lake elevation grids</h1>
+    <p>200 × 200 cells. Values are model elevations, <strong>not water depths</strong>. Most use NZVD2016; Taupō uses Moturiki 1953. Blank areas have no data.</p>
+    <p>Colours are scaled separately for each lake. The map and grids are local; the OpenStreetMap basemap needs an internet connection.</p>
+    <div id="error" role="alert"></div>
+    <div id="legend">Select a lake to view its elevation range.</div>
+    <label for="search">Find a lake</label>
+    <input id="search" type="search" placeholder="Search by name">
+    <label for="filter">Show</label>
+    <select id="filter">
+      <option value="all">All lakes</option>
+      <option value="available">Available grids</option>
+      <option value="top30">National top 30</option>
+      <option value="missing">Missing top-30 data</option>
+    </select>
+    <p id="count"></p>
+    <div id="list"></div>
+    <p>DEM: Pearson et al., <a href="https://doi.org/10.5281/zenodo.16734446">8 m nationwide DEM</a>, CC BY-SA 4.0.
+       Taupō: Hayward, <a href="https://doi.org/10.5281/zenodo.6867585">model DEM</a>, CC BY 4.0 (check third-party rights).
+       Outlines: LINZ NZ Lake Polygons (Topo, 1:50k), CC BY 4.0.</p>
+  </aside>
+  <main id="map" aria-label="Zoomable lake elevation map"></main>
+</div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script>
+const lakes = __MAP_DATA__;
+if (typeof L === "undefined") {
+  document.getElementById("error").textContent = "The local map library is missing. Restore the bundled Leaflet files.";
+} else {
+  const map = L.map("map").setView([-41.5, 173], 5);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+  const layers = new Map();
+  const legend = document.getElementById("legend");
+  function choose(lake) {
+    map.fitBounds(layers.get(lake.objectid).getBounds(), {padding: [25, 25], maxZoom: 13});
+    legend.replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = lake.name;
+    legend.append(title);
+    if (lake.status === "Available") {
+      const gradient = document.createElement("div");
+      gradient.className = "gradient";
+      const range = document.createElement("div");
+      range.textContent = `${lake.min_elevation.toFixed(1)} to ${lake.max_elevation.toFixed(1)} m ${lake.vertical_datum}`;
+      legend.append(gradient, range);
+      const source = document.createElement("div");
+      source.textContent = lake.source_label;
+      legend.append(source);
+      if (lake.caveat) {
+        const caveat = document.createElement("div");
+        caveat.textContent = lake.caveat;
+        legend.append(caveat);
+      }
+    } else {
+      const missing = document.createElement("div");
+      missing.textContent = "No lake-classified bathymetry in the current DEM.";
+      legend.append(missing);
+    }
+  }
+  for (const lake of lakes) {
+    if (lake.overlay) L.imageOverlay(lake.overlay, lake.overlay_bounds, {opacity: 0.85, interactive: false}).addTo(map);
+    const line = L.polyline(lake.outline, {
+      color: lake.overlay ? "#fff" : "#c55312", weight: lake.overlay ? 1 : 2,
+      dashArray: lake.overlay ? null : "5 4"
+    }).addTo(map);
+    line.on("click", () => choose(lake));
+    layers.set(lake.objectid, line);
+  }
+  const list = document.getElementById("list");
+  function render() {
+    const search = document.getElementById("search").value.toLocaleLowerCase();
+    const filter = document.getElementById("filter").value;
+    const selected = lakes.filter(lake => lake.name.toLocaleLowerCase().includes(search) &&
+      (filter === "all" || (filter === "available" && lake.overlay) ||
+       (filter === "top30" && lake.top_30_rank) || (filter === "missing" && lake.top_30_rank && !lake.overlay)));
+    document.getElementById("count").textContent = `${selected.length} lakes shown in list; orange outlines have no data.`;
+    list.replaceChildren();
+    for (const lake of selected) {
+      const item = document.createElement("div");
+      item.className = "lake";
+      const button = document.createElement("button");
+      button.textContent = lake.name;
+      button.addEventListener("click", () => choose(lake));
+      item.append(button);
+      const description = document.createElement("small");
+      description.textContent = `${lake.area_km2.toFixed(2)} km²${lake.top_30_rank ? ` · national rank ${lake.top_30_rank}` : ""} · ${lake.status}`;
+      if (!lake.overlay) description.className = "missing";
+      item.append(description);
+      if (lake.overlay) {
+        const datum = document.createElement("small");
+        datum.textContent = `${lake.source_label} · vertical datum: ${lake.vertical_datum}`;
+        item.append(datum);
+        const links = document.createElement("small");
+        links.className = "links";
+        for (const [label, path] of [["Preview", lake.preview], ["NetCDF grid", lake.grid], ["CSV grid", lake.csv]]) {
+          const a = document.createElement("a");
+          a.textContent = label;
+          a.href = path;
+          links.append(a);
+        }
+        item.append(links);
+      }
+      list.append(item);
+    }
+  }
+  document.getElementById("search").addEventListener("input", render);
+  document.getElementById("filter").addEventListener("change", render);
+  render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+[
+  {
+    "objectid": 60680, "level_m": -1.25, "datum": "depth-inferred grid-relative scenario",
+    "source": "https://en.wikipedia.org/wiki/Lake_Ellesmere_/_Te_Waihora",
+    "qualification": "Very uncertain model offset, not a measured surface elevation: minimum grid bed -3.35 m plus reported 2.1 m maximum depth. A published 2 m surface elevation would instead imply 5.35 m maximum grid depth; the conflict is unresolved. Approximately 16.5% of finite grid cells are dry at this scenario. Water level and lagoon opening vary.",
+    "uncertainty": "very_high"
+  },
+  {
+    "objectid": 1530, "level_m": 280, "datum": "published elevation; datum unspecified",
+    "source": "https://en.wikipedia.org/wiki/Lake_Rotorua",
+    "qualification": "Published approximate surface elevation; primary source, datum, observation date and current level not verified.",
+    "uncertainty": "high"
+  },
+  {
+    "objectid": 274, "level_m": -0.08, "datum": "depth-inferred grid-relative scenario",
+    "source": "https://en.wikipedia.org/wiki/Lake_Wairarapa",
+    "qualification": "Very uncertain model offset, not a measured surface elevation: minimum grid bed -2.58 m plus reported 2.5 m maximum depth. Approximately 4.4% of finite grid cells are dry. Shallow level changes and datum effects are important.",
+    "uncertainty": "very_high"
+  },
+  {
+    "objectid": 307, "level_m": 362, "datum": "mean sea level, local datum unspecified",
+    "source": "https://docs.topo.linz.govt.nz/data-dictionary/tdd-class-lake_poly.html",
+    "qualification": "LINZ Topo level is a fixed provisional reservoir scenario, not a current or mean level. Source datum and date are unknown; reservoir operation changes depth.",
+    "uncertainty": "very_high",
+    "discrepancy_review": "Topo level is 29.07 m above the highest grid bed. The implied maximum depth is 118.94 m versus 90 m in https://en.wikipedia.org/wiki/Lake_Benmore. Bathymetric coverage, original survey, level and datums need investigation; results may be materially wrong."
+  },
+  {
+    "objectid": 310, "level_m": 279, "datum": "published elevation; datum unspecified",
+    "source": "https://en.wikipedia.org/wiki/Lake_Rotoiti_(Bay_of_Plenty)",
+    "qualification": "Bay of Plenty Lake Rotoiti: published approximate surface elevation; primary source, datum, observation date and current level not verified.",
+    "uncertainty": "high"
+  },
+  {
+    "objectid": 277, "level_m": 269, "datum": "mean sea level, local datum unspecified",
+    "source": "https://docs.topo.linz.govt.nz/data-dictionary/tdd-class-lake_poly.html",
+    "qualification": "LINZ Topo level is a fixed provisional reservoir scenario, not a current or mean level. Source datum and date are unknown; reservoir operation changes depth.",
+    "uncertainty": "very_high",
+    "discrepancy_review": "Topo level is 34.79 m above the highest available grid bed. Coverage, original survey, operating levels and datum conversion need investigation; results may be materially wrong."
+  },
+  {
+    "objectid": 60501, "level_m": 447.34, "datum": "depth-inferred grid-relative scenario",
+    "source": "https://en.wikipedia.org/wiki/Lake_Rotoroa_(Tasman)",
+    "qualification": "Very uncertain model offset, not a measured surface elevation: Nelson Lakes Rotoroa minimum grid bed 302.34 m plus reported maximum depth 145 m. Grid resolution, survey date, depth source and datum differences are unknown.",
+    "uncertainty": "very_high"
+  },
+  {
+    "objectid": 60649, "level_m": 309.1, "datum": "historic gauge stage; datum unspecified",
+    "source": "https://www.boprc.govt.nz/media/670484/nitrogen-discharge-from-the-groundwater-system-to-lakes-and-streams-in-the-greater-lake-tarawera-catchment.pdf",
+    "qualification": "GNS Science report 2015/108 table 3.4: mean autumn stage from gauge 15309, data January 1953 to December 2005. Not current; datum transformation to NZVD2016 unverified. Lake level can vary substantially.",
+    "uncertainty": "high"
+  },
+  {
+    "objectid": 60610, "level_m": 3.73, "datum": "depth-inferred grid-relative scenario",
+    "source": "https://en.wikipedia.org/wiki/Lake_Whangape",
+    "qualification": "Very uncertain model offset, not a measured surface elevation: minimum grid bed 1.03 m plus reported maximum depth 2.7 m. The same source lists an unverified 5 m surface elevation, inconsistent with this offset. Approximately 4.2% of finite cells are dry.",
+    "uncertainty": "very_high"
+  },
+  {
+    "objectid": 60479, "level_m": 295, "datum": "published elevation; datum unspecified",
+    "source": "https://en.wikipedia.org/wiki/Lake_Rotoehu",
+    "qualification": "Published approximate surface elevation; primary source, datum, observation date and current level not verified.",
+    "uncertainty": "high"
+  },
+  {
+    "objectid": 284, "level_m": 0, "datum": "published elevation; datum unspecified",
+    "source": "https://en.wikipedia.org/wiki/Lake_Forsyth",
+    "qualification": "Reported 0 m surface elevation is a rough datum-unspecified scenario, not a current measurement. Shallow coastal lagoon levels and openings vary; the grid minimum implies 4.09 m maximum depth versus reported 4 m.",
+    "uncertainty": "very_high"
+  },
+  {
+    "objectid": 505, "level_m": 7.17, "datum": "depth-inferred grid-relative scenario",
+    "source": "https://en.wikipedia.org/wiki/Lake_Waahi",
+    "qualification": "Very uncertain model offset, not a measured surface elevation: minimum grid bed 2.17 m plus reported 5 m maximum depth. Approximately 1.3% of finite grid cells are dry; lake level is variable.",
+    "uncertainty": "very_high"
+  },
+  {
+    "objectid": 1622, "level_m": 353.6, "datum": "historic gauge stage; datum unspecified",
+    "source": "https://www.boprc.govt.nz/media/670484/nitrogen-discharge-from-the-groundwater-system-to-lakes-and-streams-in-the-greater-lake-tarawera-catchment.pdf",
+    "qualification": "GNS Science report 2015/108 table 3.4: mean autumn stage from gauge 15307, data January 1966 to December 2005. Not current; datum transformation to NZVD2016 unverified.",
+    "uncertainty": "high"
+  },
+  {
+    "objectid": 1616, "level_m": 154.63, "datum": "depth-inferred grid-relative scenario",
+    "source": "https://en.wikipedia.org/wiki/Lake_T%C5%ABtira",
+    "qualification": "Very uncertain model offset, not a measured surface elevation: minimum grid bed 112.63 m plus reported 42 m maximum depth. The same page lists an unverified 150 m surface elevation, inconsistent with 17.2% of finite grid bed being above it. Resolve the discrepancy with gauge and survey owners.",
+    "uncertainty": "very_high"
+  },
+  {
+    "objectid": 1804, "level_m": 417.3, "datum": "historic gauge stage; datum unspecified",
+    "source": "https://www.boprc.govt.nz/media/670484/nitrogen-discharge-from-the-groundwater-system-to-lakes-and-streams-in-the-greater-lake-tarawera-catchment.pdf",
+    "qualification": "GNS Science report 2015/108 table 3.4: mean autumn stage from gauge 15347, data January 1972 to December 2005. Not current; datum transformation to NZVD2016 unverified.",
+    "uncertainty": "high"
+  },
+  {
+    "objectid": 1626, "level_m": 44.76, "datum": "depth-inferred grid-relative scenario",
+    "source": "https://www.lawa.org.nz/explore-data/northland-region/lakes/lake-humuhumu",
+    "qualification": "Very uncertain model offset, not a measured surface elevation: minimum grid bed 29.56 m plus LAWA/Northland Regional Council reported 15.2 m maximum depth. Approximately 7.2% of finite grid cells are dry; survey date, level and datum differences are unverified.",
+    "uncertainty": "very_high"
+  },
+  {
+    "objectid": 1848, "level_m": 5.29, "datum": "depth-inferred grid-relative scenario",
+    "source": "https://en.wikipedia.org/wiki/Lake_Pupuke",
+    "qualification": "Very uncertain model offset, not a measured surface elevation: minimum grid bed -51.71 m plus reported 57 m maximum depth. Survey differences, reference datum and the true surface elevation are unknown.",
+    "uncertainty": "very_high"
+  }
+]

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NZ lake waves — experimental</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px system-ui, sans-serif; color: #172b3b; }
+.layout { display: flex; height: 100vh; }
+aside { width: 380px; max-width: 46%; overflow: auto; padding: 16px; background: #f7fafb; }
+.map-area { flex: 1; min-width: 0; min-height: 0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+#map { position: absolute; inset: 0; background: #dce5eb; }
+.timeline { position: relative; grid-row: 2; z-index: 600; min-width: 0; margin: 0 12px 12px; background: rgba(247,250,251,.95); border: 1px solid #c9d6dc; border-radius: 4px; padding: 7px 12px; box-shadow: 0 1px 5px #172b3b33; }
+.map-legend { position: relative; grid-row: 1; justify-self: end; z-index: 600; min-height: 0; margin: 12px; width: 120px; overflow-y: auto; background: rgba(247,250,251,.95); border: 1px solid #c9d6dc; border-radius: 4px; padding: 8px; box-shadow: 0 1px 5px #172b3b33; }
+.map-legend p { margin: 0; font-size: 11px; }
+.timeline-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.timeline-heading strong { font-size: 14px; }
+#timelineSummary { font-size: 12px; }
+.chart-scroll { overflow-x: auto; }
+#windChart { display: block; width: 100%; min-width: 720px; height: 180px; cursor: crosshair; }
+#windChart[hidden] { display: none; }
+.timeline-note { margin: 2px 0 0; font-size: 11px; color: #536978; }
+h1 { font-size: 20px; }
+p { line-height: 1.4; }
+label { display: block; font-weight: 600; margin-top: 12px; }
+select, input[type=range] { width: 100%; margin-top: 5px; }
+button { padding: 7px; margin: 6px 6px 6px 0; }
+.warning { background: #fff0c2; padding: 10px; }
+.info { position: relative; margin: 12px 0; }
+.info summary { cursor: pointer; list-style: none; width: fit-content; }
+.info summary::-webkit-details-marker { display: none; }
+.info summary::after { content: "i"; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; border: 1px solid #536978; border-radius: 50%; font: bold 12px Georgia, serif; }
+.info-panel { display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1100; padding: 12px; background: white; border: 1px solid #c9d6dc; border-radius: 5px; box-shadow: 0 2px 8px #172b3b33; font-size: 13px; white-space: pre-line; }
+.info-panel p { margin: 0; white-space: normal; }
+.info[open] .info-panel { display: block; }
+.status { background: white; border: 1px solid #c9d6dc; padding: 10px; min-height: 50px; white-space: pre-line; }
+.wave-scale { position: relative; height: 520px; margin: 15px 0; }
+.gradient { width: 24px; height: 100%; }
+.scale-tick { position: absolute; left: 28px; transform: translateY(50%); font-size: 12px; white-space: nowrap; }
+.scale-tick::before { content: ""; display: inline-block; width: 6px; border-top: 1px solid; margin-right: 4px; vertical-align: middle; }
+.wind-marker { text-align: center; pointer-events: none; }
+.wind-marker svg { display: block; width: 46px; height: 46px; }
+.wind-marker span { display: inline-block; color: #172b3b; background: rgba(255,255,255,.9); font-weight: 700; font-size: 11px; padding: 1px 3px; border-radius: 2px; }
+@media(max-width: 650px) {
+  .layout { flex-direction: column-reverse; height: auto; min-height: 100vh; }
+  aside { width: 100%; max-width: none; height: auto; overflow: visible; }
+  .map-area { flex: none; width: 100%; height: 70vh; min-height: 450px; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+<h1>Lake waves — experimental</h1>
+<p class="warning"><strong>Not for boating or safety decisions.</strong> These wave estimates have not been validated against real measurements.</p>
+<label for="lake">Lake</label>
+<select id="lake"></select>
+<p id="levelwarning" class="warning" role="status" hidden></p>
+<details class="info"><summary>Lake details</summary><div id="lakeinfo" class="info-panel"></div></details>
+<div id="forecastinfo" class="status" role="status">Loading forecast…</div>
+<button id="refresh">Refresh forecast</button>
+<label for="hour">Forecast hour</label>
+<input id="hour" type="range" min="0" max="0" value="0" disabled>
+<button id="previous" disabled>Previous hour</button><button id="next" disabled>Next hour</button>
+<div id="caseinfo" class="status">No case selected.</div>
+<details class="info"><summary>How to read this map</summary><div class="info-panel"><p>Nearest lookup case only; no interpolation. Wind speeds below 2.5 m/s round to an assumed calm, zero-wave field, not a SWAN result. Wind speeds over 30 m/s or missing cases are not shown. Blank regions are not necessarily dry.<br><br>The map arrow shows where the wind is blowing, not modelled wave direction. Estimates assume steady, uniform wind and approximate lake levels; they do not include gusts or changing wave growth.</p></div></details>
+<p><a id="preview" hidden target="_blank" rel="noopener">Open labelled case image</a></p>
+<details class="info"><summary>Data sources</summary><div class="info-panel"><p>Forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; free API is non-commercial only; check terms). Lake outlines: LINZ CC BY 4.0. Bathymetry: Pearson et al. CC BY-SA 4.0 or Hayward CC BY 4.0; check underlying rights. <a href="sources.html">Source details</a>.</p></div></details>
+<details class="info"><summary>Forecast updates</summary><div class="info-panel"><p id="forecastdetails">Forecasts are checked every five minutes while this page is visible. Recently fetched forecasts are reused when switching lakes. The provider does not supply a model issue time; updates may take up to five minutes to appear. Refresh forecast checks immediately.</p></div></details>
+</aside>
+<main class="map-area">
+  <div id="map" aria-label="Lake wave map"></div>
+  <section class="map-legend" tabindex="0" aria-label="Significant wave height colour scale">
+    <p><strong>Wave height (m)</strong><br>Fixed 0–4 m scale, expanded at low heights. Above 4 m uses the top colour.</p>
+    <div class="wave-scale" aria-label="Wave height in metres, from 0 to 4, marked every 0.25 metres">
+      <div class="gradient"></div>
+      <div id="scaleTicks" aria-hidden="true"></div>
+    </div>
+  </section>
+  <section class="timeline" aria-label="Forecast wind timeline">
+    <div class="timeline-heading"><strong>Forecast wind</strong>
+      <span id="timelineSummary">Waiting for forecast.</span>
+    </div>
+    <div class="chart-scroll" id="chartScroll">
+      <svg id="windChart" role="img" aria-label="Hourly forecast wind speeds and direction of travel. Click a time or use the forecast hour slider." hidden></svg>
+    </div>
+    <p class="timeline-note">m/s · arrows show wind travel direction every 3 hours and at the selected hour when wind is nonzero · times Pacific/Auckland · scroll and click to select</p>
+  </section>
+</main>
+</div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+let models, grids, selected, forecast, forecastFetchedAt, overlay, windArrow, outline, requestId = 0, renderId = 0;
+const forecastCache = new Map(), pendingForecasts = new Map();
+const FORECAST_CACHE_MS = 5 * 60 * 1000;
+const localTimeFormat = new Intl.DateTimeFormat("sv-SE", {timeZone: "Pacific/Auckland", year: "numeric", month: "2-digit",
+  day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+const localOffsetFormat = new Intl.DateTimeFormat("en-NZ", {timeZone: "Pacific/Auckland", timeZoneName: "shortOffset"});
+let nextForecastCheck = 0;
+document.querySelectorAll(".info").forEach(info => {
+  info.addEventListener("mouseenter", () => { info.open = true; });
+  info.addEventListener("mouseleave", () => {
+    if (!info.contains(document.activeElement)) info.open = false;
+  });
+  info.addEventListener("keydown", event => {
+    if (event.key === "Escape") { info.open = false; info.querySelector("summary").focus(); }
+  });
+});
+const map = L.map("map").setView([-41.5, 173], 5);
+map.attributionControl.setPosition("topleft");
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+}).addTo(map);
+function clearOverlay() {
+  if (overlay) { map.removeLayer(overlay); overlay = null; }
+  if (windArrow) { map.removeLayer(windArrow); windArrow = null; }
+  el("preview").hidden = true;
+}
+function showWindArrow(speed, direction) {
+  if (speed === 0) return;
+  const toward = (direction + 180) % 360;
+  const icon = L.divIcon({className: "wind-marker", iconSize: [46, 60], iconAnchor: [23, 23],
+    html: `<svg aria-hidden="true" viewBox="0 0 46 46" style="transform:rotate(${toward}deg)">
+      <path d="M23 3 L36 22 L28 22 L28 40 L18 40 L18 22 L10 22 Z" fill="white" stroke="#172b3b" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg><span>WIND</span>`});
+  windArrow = L.marker([selected.coordinates[1], selected.coordinates[0]], {
+    icon, interactive: false, zIndexOffset: 1000
+  }).addTo(map);
+}
+function svgElement(name, attributes, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function renderTimeline() {
+  const chart = el("windChart"), summary = el("timelineSummary");
+  if (!forecast) {
+    chart.setAttribute("hidden", "");
+    chart.replaceChildren();
+    summary.textContent = "Waiting for forecast.";
+    return;
+  }
+  chart.removeAttribute("hidden");
+  const count = forecast.time.length, index = Number(el("hour").value);
+  const width = Math.max(720, el("chartScroll").clientWidth, (count - 1) * 12 + 62);
+  chart.style.width = `${width}px`;
+  const left = 44, right = width - 18, top = 14, bottom = 102, arrowY = 130;
+  const x = i => count === 1 ? (left + right) / 2 : left + i * (right - left) / (count - 1);
+  const speeds = forecast.wind_speed_10m.filter(v => Number.isFinite(v) && v >= 0);
+  const maxSpeed = Math.max(5, Math.ceil(Math.max(0, ...speeds) / 5) * 5);
+  const y = v => bottom - v / maxSpeed * (bottom - top);
+  const validDirection = v => Number.isFinite(v) && v >= 0 && v <= 360;
+  chart.setAttribute("viewBox", `0 0 ${width} 180`);
+  chart.replaceChildren();
+  const add = (name, attrs, text) => chart.append(svgElement(name, attrs, text));
+  const step = Math.max(1, Math.ceil(maxSpeed / 4));
+  for (let value = 0; value <= maxSpeed; value += step) {
+    add("line", {x1: left, y1: y(value), x2: right, y2: y(value), stroke: "#d8e3e8"});
+    add("text", {x: left - 8, y: y(value) + 4, "text-anchor": "end", fill: "#536978", "font-size": 11}, String(value));
+  }
+  let path = "", connected = false;
+  forecast.wind_speed_10m.forEach((speed, i) => {
+    if (!Number.isFinite(speed) || speed < 0) { connected = false; return; }
+    path += `${connected ? "L" : "M"}${x(i)} ${y(speed)} `;
+    connected = true;
+    add("circle", {cx: x(i), cy: y(speed), r: 2, fill: "#087f8c"});
+  });
+  add("path", {d: path, fill: "none", stroke: "#087f8c", "stroke-width": 2});
+  forecast.wind_direction_10m.forEach((direction, i) => {
+    if (!Number.isFinite(forecast.wind_speed_10m[i]) || forecast.wind_speed_10m[i] <= 0 ||
+        !validDirection(direction) || (i % 3 !== 0 && i !== index)) return;
+    add("path", {d: "M0 -7 L-4 0 L-1.5 0 L-1.5 7 L1.5 7 L1.5 0 L4 0 Z",
+      transform: `translate(${x(i)} ${arrowY}) rotate(${(direction + 180) % 360})`,
+      fill: "#39566a", "data-index": i});
+  });
+  for (let i = 0; i < count; i += 12) {
+    add("text", {x: x(i), y: 160, "text-anchor": i === 0 ? "start" : "middle",
+      fill: "#536978", "font-size": 11}, forecast.time[i].slice(5).replace("T", " "));
+  }
+  const speed = forecast.wind_speed_10m[index], direction = forecast.wind_direction_10m[index];
+  const speedText = Number.isFinite(speed) && speed >= 0 ? `${speed.toFixed(1)} m/s` : "speed unavailable";
+  const directionText = speed === 0 ? "calm; direction undefined" :
+    validDirection(direction) ? `from ${direction}° true` : "direction unavailable";
+  summary.textContent = `${forecast.time[index].replace("T", " ")} ${forecast.time_offset[index]} · ${speedText} · ${directionText}`;
+  add("line", {x1: x(index), y1: top, x2: x(index), y2: 145,
+    stroke: "#c14f38", "stroke-width": 2, "stroke-dasharray": "4 3", "data-selected-hour": index});
+  if (Number.isFinite(speed) && speed >= 0) {
+    add("circle", {cx: x(index), cy: y(speed), r: 4, fill: "#c14f38", stroke: "white", "stroke-width": 1.5});
+  }
+  const scroll = el("chartScroll"), selectedX = x(index);
+  if (selectedX < scroll.scrollLeft + 25) scroll.scrollLeft = Math.max(0, selectedX - 25);
+  else if (selectedX > scroll.scrollLeft + scroll.clientWidth - 25) scroll.scrollLeft = selectedX - scroll.clientWidth + 25;
+}
+function choose() {
+  requestId++; renderId++;
+  forecast = null; clearOverlay(); renderTimeline();
+  el("hour").disabled = el("previous").disabled = el("next").disabled = true;
+  el("forecastinfo").textContent = "Loading wind forecast…";
+  el("caseinfo").textContent = "No case selected.";
+  selected = models.find(lake => lake.objectid === Number(el("lake").value));
+  const grid = grids.find(lake => lake.objectid === selected.objectid);
+  if (outline) map.removeLayer(outline);
+  outline = L.polyline(grid.outline, {color: "#064b77", weight: 2}).addTo(map);
+  map.fitBounds(outline.getBounds(), {padding: [20, 20], maxZoom: 13});
+  const level = selected.reference_level;
+  el("levelwarning").hidden = !level || !level.uncertainty;
+  el("levelwarning").textContent = level && level.uncertainty === "very_high"
+    ? "Water level and depths are very uncertain. Treat waves as exploratory only; see Lake details."
+    : "Water level is uncertain. Treat waves as exploratory only; see Lake details.";
+  el("lakeinfo").textContent = `${selected.name} (LINZ ${selected.objectid}; ${selected.area_km2.toFixed(1)} km²)\n` +
+    (level ? `Zero: ${level.level_m} m ${level.datum}. ${level.qualification}` : "No usable provisional water level. Model cases blocked.") +
+    (level && level.datum_assumption ? `\n${level.datum_assumption}.` : "") +
+    (level && level.discrepancy_review ? `\nLevel/bed review: ${level.discrepancy_review}` : "") +
+    (selected.status === "blocked_level_bed_discrepancy" ? "\nBlocked: topographic level differs from highest available bed elevation by more than 10 m; investigate." : "") +
+    `\nBed grid: ${selected.vertical_datum}. Missing cells are treated as excluded, not confirmed land.`;
+  fetchForecast();
+}
+async function loadForecast(lakeId) {
+  if (pendingForecasts.has(lakeId)) return pendingForecasts.get(lakeId);
+  const pending = (async () => {
+    let response;
+    const lake = models.find(item => item.objectid === lakeId);
+    if (!lake) throw new Error("Lake is missing from the inventory");
+    const params = new URLSearchParams({latitude: lake.coordinates[1], longitude: lake.coordinates[0],
+      hourly: "wind_speed_10m,wind_direction_10m", wind_speed_unit: "ms",
+      timezone: "Pacific/Auckland", forecast_hours: 169, timeformat: "unixtime"});
+    try {
+      response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {cache: "no-store", signal: AbortSignal.timeout(20000)});
+    } catch (error) {
+      throw new Error("Cannot reach Open-Meteo. Check your internet connection and try again.");
+    }
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.reason || `Open-Meteo returned HTTP ${response.status}`);
+    if (!data || !data.hourly || !data.hourly_units || !Array.isArray(data.hourly.time) || !data.hourly.time.length ||
+        !data.hourly.time.every((t, i, times) => Number.isSafeInteger(t) &&
+          Number.isFinite(new Date(t * 1000).getTime()) && (i === 0 || t > times[i - 1])) ||
+        !Array.isArray(data.hourly.wind_speed_10m) || data.hourly.wind_speed_10m.length !== data.hourly.time.length ||
+        !Array.isArray(data.hourly.wind_direction_10m) || data.hourly.wind_direction_10m.length !== data.hourly.time.length ||
+        data.hourly_units.wind_speed_10m !== "m/s") throw new Error("Missing or unexpected forecast data");
+    data.hourly.time_epoch = data.hourly.time.map(t => t * 1000);
+    data.hourly.time_offset = data.hourly.time_epoch.map(t =>
+      localOffsetFormat.formatToParts(t).find(part => part.type === "timeZoneName").value);
+    data.hourly.time = data.hourly.time_epoch.map(t => localTimeFormat.format(t).replace(" ", "T"));
+    const entry = {data, fetchedAt: Date.now()};
+    forecastCache.set(lakeId, entry);
+    return entry;
+  })();
+  pendingForecasts.set(lakeId, pending);
+  try { return await pending; }
+  finally { pendingForecasts.delete(lakeId); }
+}
+async function fetchForecast(force = false) {
+  if (!selected) return;
+  const id = ++requestId, lakeId = selected.objectid;
+  el("forecastinfo").textContent = forecast ? "Checking for forecast updates…" : "Loading wind forecast…";
+  nextForecastCheck = Date.now() + FORECAST_CACHE_MS;
+  try {
+    const cached = forecastCache.get(lakeId);
+    const entry = !force && cached && Date.now() - cached.fetchedAt < FORECAST_CACHE_MS
+      ? cached : await loadForecast(lakeId);
+    if (id !== requestId) return;
+    const previousTime = forecast?.time_epoch[Number(el("hour").value)];
+    forecast = entry.data.hourly;
+    forecastFetchedAt = entry.fetchedAt;
+    nextForecastCheck = forecastFetchedAt + FORECAST_CACHE_MS;
+    el("forecastinfo").textContent = `Forecast checked ${new Date(forecastFetchedAt).toLocaleTimeString()}. Auto-updates every 5 minutes.`;
+    el("hour").max = forecast.time.length - 1;
+    const firstFuture = forecast.time_epoch.findIndex(t => t >= Date.now());
+    const previousIndex = previousTime !== undefined ? forecast.time_epoch.indexOf(previousTime) : -1;
+    el("hour").value = previousIndex >= 0 ? previousIndex : firstFuture < 0 ? forecast.time.length - 1 : firstFuture;
+    el("hour").disabled = el("previous").disabled = el("next").disabled = false;
+    showHour();
+  } catch (error) {
+    if (id !== requestId) return;
+    nextForecastCheck = Date.now() + FORECAST_CACHE_MS;
+    el("forecastinfo").textContent = forecast
+      ? `Update failed. Showing forecast checked ${new Date(forecastFetchedAt).toLocaleString()}. ${error.message} Retrying in 5 minutes.`
+      : `Forecast unavailable: ${error.message} Retrying in 5 minutes.`;
+  }
+}
+async function showHour() {
+  if (!forecast) return;
+  renderTimeline();
+  const n = Number(el("hour").value), speed = forecast.wind_speed_10m[n], direction = forecast.wind_direction_10m[n];
+  if (!Number.isFinite(speed) || !Number.isFinite(direction) || direction < 0 || direction > 360 || speed < 0 || speed > 30) {
+    renderId++; clearOverlay();
+    el("caseinfo").textContent = `${forecast.time[n]}: missing or out-of-range wind; no wave lookup.`;
+    return;
+  }
+  const stale = Date.now() - forecastFetchedAt > 2 * 60 * 60 * 1000 ? "\nForecast retrieval is over 2 hours old; refresh." : "";
+  showCase(speed, direction, `${forecast.time[n]} Pacific/Auckland (${forecast.time_offset[n]})\nWind ${speed.toFixed(1)} m/s from ${direction}° true${stale}`);
+}
+async function showCase(speed, direction, description) {
+  const id = ++renderId;
+  clearOverlay();
+  showWindArrow(speed, direction);
+  const s = 5 * Math.round(speed / 5), d = s === 0 ? 0 : (30 * Math.round(direction / 30)) % 360;
+  const slug = s === 0 ? "calm_analytic" : `u${String(s).padStart(2, "0")}_d${String(d).padStart(3, "0")}`;
+  const base = `data/swan_models/${selected.objectid}/${slug}/`;
+  description += s === 0 ? "; nearest case 0 m/s (calm)." : `; nearest case ${s} m/s from ${d}° true.`;
+  el("caseinfo").textContent = description + "\nLoading wave estimate…";
+  try {
+    const response = await fetch(base + "status.json", {cache: "no-store"});
+    if (id !== renderId) return;
+    if (response.status === 404) {
+      el("caseinfo").textContent = description + (s === 0 ? "\nCalm estimate is not available for this lake." : "\nWave estimate not yet available for these winds.");
+      return;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const status = await response.json();
+    if (id !== renderId) return;
+    if (status.status !== (s === 0 ? "analytic_calm" : "validated")) {
+      el("caseinfo").textContent = description + "\nWave estimate unavailable: this simulation did not pass its checks.";
+      return;
+    }
+    overlay = L.imageOverlay(base + "hs_overlay_palette3.png", selected.overlay_bounds, {opacity: 0.9}).addTo(map);
+    overlay.on("error", () => { if (id === renderId) el("caseinfo").textContent = description + "\nCase image could not be loaded."; });
+    el("preview").href = base + "hs_preview_palette3.png";
+    el("preview").hidden = false;
+    el("caseinfo").textContent = description + (s === 0
+      ? "\nAssumed Hs 0 m on known wet cells; no residual waves. Not a SWAN run." +
+        (speed > 0 ? " Forecast wind is nonzero and was rounded down to calm." : "")
+      : "\nEstimated wave heights shown on map.");
+  } catch (error) {
+    if (id === renderId) el("caseinfo").textContent = description + `\nCould not load case: ${error.message}`;
+  }
+}
+el("refresh").addEventListener("click", () => fetchForecast(true));
+function refreshIfDue() {
+  if (selected && !document.hidden && Date.now() >= nextForecastCheck && !pendingForecasts.has(selected.objectid)) fetchForecast();
+}
+setInterval(refreshIfDue, 15000);
+document.addEventListener("visibilitychange", refreshIfDue);
+el("lake").addEventListener("change", choose);
+el("hour").addEventListener("input", showHour);
+el("previous").addEventListener("click", () => { el("hour").stepDown(); showHour(); });
+el("next").addEventListener("click", () => { el("hour").stepUp(); showHour(); });
+el("windChart").addEventListener("click", event => {
+  if (!forecast) return;
+  const rect = event.currentTarget.getBoundingClientRect();
+  const left = 44, right = rect.width - 18;
+  const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left - left) / (right - left)));
+  el("hour").value = Math.round(fraction * (forecast.time.length - 1));
+  showHour();
+});
+new ResizeObserver(() => { if (forecast) renderTimeline(); }).observe(el("chartScroll"));
+Promise.all(["data/swan_models/inventory.json", "data/lake_grids_refined/inventory.json", "swan_palette.json"].map(async path => {
+  const r = await fetch(path); if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`); return r.json();
+})).then(([modelData, gridData, palette]) => {
+  if (!Array.isArray(palette) || palette.length < 2 || !palette.every(c => /^#[0-9a-f]{6}$/i.test(c))) {
+    throw new Error("Invalid wave colour palette");
+  }
+  document.querySelector(".gradient").style.background = `linear-gradient(to top, ${palette.join(", ")})`;
+  for (let i = 0; i <= 16; i++) {
+    const height = i / 4, tick = document.createElement("span");
+    tick.className = "scale-tick";
+    tick.style.bottom = `${100 * Math.sqrt(height / 4)}%`;
+    tick.textContent = height.toFixed(2);
+    el("scaleTicks").append(tick);
+  }
+  models = modelData; grids = gridData.lakes;
+  for (const lake of models) {
+    const option = document.createElement("option"); option.value = lake.objectid;
+    option.textContent = `${lake.name || "Unnamed lake"}${lake.status === "ready_provisional" ? "" : " — waves unavailable"} (LINZ ${lake.objectid})`;
+    el("lake").append(option);
+  }
+  choose();
+}).catch(error => { el("forecastinfo").textContent = `Cannot load lake list: ${error.message}. Serve from the project directory.`; el("refresh").disabled = true; });
+</script>
+</body>
+</html>

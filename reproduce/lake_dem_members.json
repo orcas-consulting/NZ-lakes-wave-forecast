@@ -1,0 +1,292 @@
+[
+  {
+    "name": "tile_0502_8m_geofabric.tif",
+    "offset": 1723291648,
+    "size": 46967954
+  },
+  {
+    "name": "tile_0503_8m_geofabric.tif",
+    "offset": 1770260480,
+    "size": 49503348
+  },
+  {
+    "name": "tile_0602_8m_geofabric.tif",
+    "offset": 2361847808,
+    "size": 48963049
+  },
+  {
+    "name": "tile_0702_8m_geofabric.tif",
+    "offset": 2996253184,
+    "size": 49728289
+  },
+  {
+    "name": "tile_0703_8m_geofabric.tif",
+    "offset": 3045982208,
+    "size": 47805823
+  },
+  {
+    "name": "tile_0704_8m_geofabric.tif",
+    "offset": 3093788672,
+    "size": 48312714
+  },
+  {
+    "name": "tile_0803_8m_geofabric.tif",
+    "offset": 3673065984,
+    "size": 48085490
+  },
+  {
+    "name": "tile_0804_8m_geofabric.tif",
+    "offset": 3721152000,
+    "size": 48119102
+  },
+  {
+    "name": "tile_0806_8m_geofabric.tif",
+    "offset": 3816800768,
+    "size": 48283087
+  },
+  {
+    "name": "tile_0903_8m_geofabric.tif",
+    "offset": 4304181760,
+    "size": 49123541
+  },
+  {
+    "name": "tile_0904_8m_geofabric.tif",
+    "offset": 4353306112,
+    "size": 48515985
+  },
+  {
+    "name": "tile_0905_8m_geofabric.tif",
+    "offset": 4401822720,
+    "size": 47969004
+  },
+  {
+    "name": "tile_0906_8m_geofabric.tif",
+    "offset": 4449792512,
+    "size": 48002937
+  },
+  {
+    "name": "tile_1005_8m_geofabric.tif",
+    "offset": 4983736832,
+    "size": 48510872
+  },
+  {
+    "name": "tile_1007_8m_geofabric.tif",
+    "offset": 5080238080,
+    "size": 47901173
+  },
+  {
+    "name": "tile_1010_8m_geofabric.tif",
+    "offset": 5224476160,
+    "size": 47649277
+  },
+  {
+    "name": "tile_1011_8m_geofabric.tif",
+    "offset": 5272125952,
+    "size": 49014880
+  },
+  {
+    "name": "tile_1107_8m_geofabric.tif",
+    "offset": 5657359360,
+    "size": 48619787
+  },
+  {
+    "name": "tile_1108_8m_geofabric.tif",
+    "offset": 5705979904,
+    "size": 48198849
+  },
+  {
+    "name": "tile_1110_8m_geofabric.tif",
+    "offset": 5802214912,
+    "size": 47826902
+  },
+  {
+    "name": "tile_1207_8m_geofabric.tif",
+    "offset": 6194473472,
+    "size": 48323860
+  },
+  {
+    "name": "tile_1208_8m_geofabric.tif",
+    "offset": 6242798080,
+    "size": 47868756
+  },
+  {
+    "name": "tile_1209_8m_geofabric.tif",
+    "offset": 6290667520,
+    "size": 47409339
+  },
+  {
+    "name": "tile_1210_8m_geofabric.tif",
+    "offset": 6338077696,
+    "size": 45739395
+  },
+  {
+    "name": "tile_1310_8m_geofabric.tif",
+    "offset": 6916147712,
+    "size": 42646685
+  },
+  {
+    "name": "tile_1311_8m_geofabric.tif",
+    "offset": 6958795264,
+    "size": 47158185
+  },
+  {
+    "name": "tile_1411_8m_geofabric.tif",
+    "offset": 7624506368,
+    "size": 47343356
+  },
+  {
+    "name": "tile_1412_8m_geofabric.tif",
+    "offset": 7671850496,
+    "size": 48054617
+  },
+  {
+    "name": "tile_1416_8m_geofabric.tif",
+    "offset": 7862503424,
+    "size": 47591362
+  },
+  {
+    "name": "tile_1417_8m_geofabric.tif",
+    "offset": 7910095360,
+    "size": 50635978
+  },
+  {
+    "name": "tile_1512_8m_geofabric.tif",
+    "offset": 8254080512,
+    "size": 47535620
+  },
+  {
+    "name": "tile_1513_8m_geofabric.tif",
+    "offset": 8301617152,
+    "size": 48208024
+  },
+  {
+    "name": "tile_1514_8m_geofabric.tif",
+    "offset": 8349826048,
+    "size": 47987293
+  },
+  {
+    "name": "tile_1613_8m_geofabric.tif",
+    "offset": 8838278144,
+    "size": 47507617
+  },
+  {
+    "name": "tile_1614_8m_geofabric.tif",
+    "offset": 8885786624,
+    "size": 48247080
+  },
+  {
+    "name": "tile_2116_8m_geofabric.tif",
+    "offset": 11335436288,
+    "size": 49036067
+  },
+  {
+    "name": "tile_2323_8m_geofabric.tif",
+    "offset": 12985774080,
+    "size": 51320307
+  },
+  {
+    "name": "tile_2324_8m_geofabric.tif",
+    "offset": 13037094912,
+    "size": 50808852
+  },
+  {
+    "name": "tile_2424_8m_geofabric.tif",
+    "offset": 13725466112,
+    "size": 49912166
+  },
+  {
+    "name": "tile_2524_8m_geofabric.tif",
+    "offset": 14398808576,
+    "size": 50121880
+  },
+  {
+    "name": "tile_2624_8m_geofabric.tif",
+    "offset": 14872778752,
+    "size": 50062421
+  },
+  {
+    "name": "tile_3029_8m_geofabric.tif",
+    "offset": 17194535424,
+    "size": 50236861
+  },
+  {
+    "name": "tile_3129_8m_geofabric.tif",
+    "offset": 17862392832,
+    "size": 49763021
+  },
+  {
+    "name": "tile_3226_8m_geofabric.tif",
+    "offset": 18382881280,
+    "size": 47212234
+  },
+  {
+    "name": "tile_3229_8m_geofabric.tif",
+    "offset": 18522683904,
+    "size": 48081473
+  },
+  {
+    "name": "tile_3427_8m_geofabric.tif",
+    "offset": 19742794240,
+    "size": 47604145
+  },
+  {
+    "name": "tile_3428_8m_geofabric.tif",
+    "offset": 19790398976,
+    "size": 47968022
+  },
+  {
+    "name": "tile_3524_8m_geofabric.tif",
+    "offset": 20232878592,
+    "size": 49189520
+  },
+  {
+    "name": "tile_3527_8m_geofabric.tif",
+    "offset": 20379901952,
+    "size": 46636538
+  },
+  {
+    "name": "tile_3528_8m_geofabric.tif",
+    "offset": 20426539008,
+    "size": 49869364
+  },
+  {
+    "name": "tile_3624_8m_geofabric.tif",
+    "offset": 20874049024,
+    "size": 48889285
+  },
+  {
+    "name": "tile_3723_8m_geofabric.tif",
+    "offset": 21463521280,
+    "size": 50706031
+  },
+  {
+    "name": "tile_3724_8m_geofabric.tif",
+    "offset": 21514228224,
+    "size": 50225561
+  },
+  {
+    "name": "tile_4023_8m_geofabric.tif",
+    "offset": 22796487680,
+    "size": 49323223
+  },
+  {
+    "name": "tile_4121_8m_geofabric.tif",
+    "offset": 23043602944,
+    "size": 47745309
+  },
+  {
+    "name": "tile_4319_8m_geofabric.tif",
+    "offset": 23717903360,
+    "size": 50211448
+  },
+  {
+    "name": "tile_4520_8m_geofabric.tif",
+    "offset": 24413822464,
+    "size": 49268976
+  },
+  {
+    "name": "tile_4618_8m_geofabric.tif",
+    "offset": 24658799104,
+    "size": 50205788
+  }
+]

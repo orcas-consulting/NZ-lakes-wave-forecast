@@ -1,0 +1,46 @@
+# Deployment and releases
+
+The GitHub repository contains code, documentation and tests, not the
+large data. `data_release.json` pins the data release tag and SHA-256 of
+`site-data.zip` and `lookup.zip`. The Pages workflow downloads those
+release assets using the built-in GitHub token, checks both hashes, checks
+archive paths and assembles `site/` plus `data/`, with a 900 MB guard.
+It uploads a GitHub Pages artifact; the deployment must be enabled in the
+repository Pages settings with GitHub Actions as its source.
+
+GitHub Pages is static and publicly accessible even when its source
+repository is private. GitHub Free organizations require a public
+repository for Pages; do not change repository visibility without approval.
+Private repositories may incur Actions charges, depending on plan.
+Pages must be suitable under its terms: it is not intended for commercial
+SaaS. The temporary Open-Meteo free API is explicitly non-commercial and
+rate-limited; don't use it for commercial use. Ripple integration is not yet
+implemented. Protected credentials must never be embedded in the website;
+use an appropriate authenticated service when the actual Ripple API is known.
+
+To publish a new dataset:
+
+1. Reproduce or obtain and review the full SWAN case set. Never mix levels
+   or source grids between cases.
+2. With NumPy, netCDF4 and Pillow installed, run:
+
+   ```powershell
+   python tools\package_data.py --workspace E:\path\to\original-workspace --output build\release-v2 --version v2.0.0
+   ```
+
+3. The tool refuses an existing output directory, checks input hashes, case
+   statuses, counts, maxima and scenario metadata, then generates and
+   round-trips the per-lake lookup and packages matching site data. Record
+   both ZIP checksums and sizes in `data_release.json`, commit and tag the
+   matching code, upload the ZIPs to the corresponding GitHub Release, then
+   publish it. A push before the release exists will fail the deployment
+   workflow explicitly; the release-published event retries it.
+4. Inspect the Actions test/deploy runs and open the deployed page; compare
+   its `data/manifest.json` version and a few representative numeric/visual
+   results with their source cases. If deployment is not enabled or fails,
+   report the exact error; do not treat a successful code push as deployment.
+
+For a local static check, extract both ZIPs into a copy of `site/`, preserving
+their `data/` paths, then run `python -m http.server` in that copy. The site
+requests Open-Meteo directly using CORS; no server or API key is required.
+See [regeneration](REGENERATION.md) for original data and model creation.

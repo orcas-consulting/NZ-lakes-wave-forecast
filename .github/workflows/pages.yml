@@ -1,0 +1,40 @@
+name: Deploy experimental website
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download pinned data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python -c "import json; print(json.load(open('data_release.json'))['version'])")
+          mkdir -p build/archives
+          gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" --pattern 'lookup.zip' --pattern 'site-data.zip' --dir build/archives
+      - name: Build site and verify data
+        run: python tools/build_site.py --archives build/archives --output build/pages
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/pages
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
