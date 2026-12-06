@@ -28,9 +28,12 @@ status, grid hash, scenario, wet-cell count and maximum and round-trips the
 numeric cube. Independently checked all 40 NPZ hashes and selected Taupō and
 Pupuke grids and coordinates against the original data. GitHub's Tests
 workflow passed; headless Chrome loaded the assembled site and a live
-seven-day Open-Meteo forecast. The release-triggered Pages workflow downloaded
-and verified both private assets and built/uploaded the artifact successfully;
-the deployment step failed because Pages is unavailable on the current plan.
+seven-day Open-Meteo forecast. The initial release-triggered Pages workflow
+downloaded and verified both assets and built/uploaded the artifact, but its
+deployment failed while the repository was private. The owner subsequently
+made the repository public and enabled Pages with GitHub Actions. A manually
+triggered deployment succeeded; the public site loaded a live forecast in
+Chrome, and the Python default data endpoint returned a Taupō grid.
 Run `python -m unittest discover -s tests -v` after installing the package.
 
 Python and the site must agree on half-up wind speed/direction selection,
@@ -47,6 +50,5 @@ Check licenses and third-party rights before redistribution. GeoFabrics is
 CC BY-SA 4.0, LINZ polygons CC BY 4.0 and Hayward's Taupō dataset CC BY 4.0,
 with underlying bathymetry rights unconfirmed. Keep sensitive data and
 credentials out of Git. GitHub Pages sites are public; a private repository
-requires an eligible plan to enable Pages. Enabling Pages on this repository
-returned HTTP 422: "Your current plan does not support GitHub Pages for this
-repository." Do not change visibility or billing without the owner's approval.
+requires an eligible plan to enable Pages. This repository is now public.
+Do not change visibility or billing without the owner's approval.
