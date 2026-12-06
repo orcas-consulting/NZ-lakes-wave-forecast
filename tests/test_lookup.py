@@ -97,6 +97,17 @@ class LookupTests(unittest.TestCase):
             self.assertTrue(ds["peak_wave_period"][0].mask.all())
             self.assertTrue(ds["peak_wave_period"][1:, 0, 1].mask.all())
             np.testing.assert_allclose(ds["peak_wave_period"][1:, 1, 1], result.tp_s[1:, 1, 1])
+        wind = self.root / "wind.csv"
+        wind.write_text("time,wind_speed_ms,wind_from_degrees\n2026-01-01T00:00:00Z,5,360\n")
+        cli_output = self.root / "cli_periods.nc"
+        subprocess.run(
+            [sys.executable, "-m", "nz_lake_waves", "predict", "--lake", "7",
+             "--wind", str(wind), "--output", str(cli_output), "--data", str(self.root),
+             "--include-tp"], capture_output=True, check=True,
+        )
+        with netCDF4.Dataset(str(cli_output)) as ds:
+            self.assertEqual(ds["peak_wave_period"].swan_quantity, "TPS")
+            self.assertAlmostEqual(float(ds["peak_wave_period"][0, 1, 1]), 1.1, places=6)
 
     def test_cli_writes_maori_names_with_ascii_parent_encoding(self):
         manifest_path = self.root / "manifest.json"

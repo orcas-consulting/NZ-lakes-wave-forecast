@@ -22,6 +22,13 @@ rate-limited; don't use it for commercial use. Ripple integration is not yet
 implemented. Protected credentials must never be embedded in the website;
 use an appropriate authenticated service when the actual Ripple API is known.
 
+The `github-pages` environment permits deployments from `main`, not release
+tags. A published release therefore dispatches this workflow on `main`;
+only that branch builds and deploys the pinned data. Do not weaken the
+environment protection to allow arbitrary tags. The release-dispatch job
+alone receives `actions: write`; build/deploy retain their existing scopes.
+The release tag and `main` must contain the corresponding data pin.
+
 To publish a new dataset:
 
 1. Reproduce or obtain and review the full SWAN case set. Never mix levels
