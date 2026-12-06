@@ -30,6 +30,7 @@ class WaveForecast:
     x: np.ndarray
     y: np.ndarray
     crs: dict
+    tp_s: np.ndarray | None = None
 
 
 def _read_manifest(data):
@@ -90,11 +91,13 @@ def _file(data, lake, cache):
     return path
 
 
-def predict(lake, times, wind_speed_ms, wind_from_degrees, *, data=DEFAULT_DATA, cache=None):
+def predict(lake, times, wind_speed_ms, wind_from_degrees, *, data=DEFAULT_DATA, cache=None, include_tp=False):
     """Return Hs grids for timezone-aware times and uniform 10 m winds.
 
     Direction is wind FROM true north, clockwise. Missing inputs and speeds
     above 30 m/s raise ValueError; no interpolation is performed.
+    include_tp requests SWAN TPS smoothed peak period in seconds. It is
+    undefined (NaN) for calm; older Hs-only releases cannot supply periods.
     """
     times = tuple(times)
     speeds = np.asarray(wind_speed_ms, dtype=float)
@@ -112,18 +115,29 @@ def predict(lake, times, wind_speed_ms, wind_from_degrees, *, data=DEFAULT_DATA,
         raise ValueError("Wind-from directions must be finite and between 0 and 360 degrees")
     manifest = _read_manifest(data)
     info = _lake(manifest["lakes"], lake)
+    if include_tp and info.get("period_quantity") != "TPS":
+        raise ValueError("This data release has no SWAN TPS peak-period lookup for this lake")
     with np.load(_file(data, info, cache), allow_pickle=False) as archive:
         cube = archive["hs"]
         calm = archive["calm"]
         x, y = archive["x"], archive["y"]
+        if include_tp and "tp" not in archive:
+            raise ValueError("Peak-period metadata is present but the Tp array is missing")
+        tp_cube = archive["tp"] if include_tp else None
     if cube.shape != (6, 12, 200, 200) or calm.shape != (200, 200) or x.shape != (200,) or y.shape != (200,):
         raise ValueError("Invalid lookup array dimensions")
+    if tp_cube is not None and tp_cube.shape != cube.shape:
+        raise ValueError("Invalid peak-period lookup array dimensions")
     output = np.empty((len(times), 200, 200), dtype=np.float32)
+    periods = np.full(output.shape, np.nan, dtype=np.float32) if include_tp else None
     for i, (speed, direction) in enumerate(zip(speeds, directions)):
         rounded_speed = 5 * math.floor(speed / 5 + 0.5)
         rounded_direction = (30 * math.floor(direction / 30 + 0.5)) % 360
         output[i] = calm if rounded_speed == 0 else cube[SPEEDS.index(rounded_speed), DIRECTIONS.index(rounded_direction)]
-    return WaveForecast(info, manifest["data_version"], times, speeds, directions, output, x, y, manifest["crs"])
+        if rounded_speed != 0 and periods is not None and tp_cube is not None:
+            periods[i] = tp_cube[SPEEDS.index(rounded_speed), DIRECTIONS.index(rounded_direction)]
+    return WaveForecast(info, manifest["data_version"], times, speeds, directions, output, x, y,
+                        manifest["crs"], periods)
 
 
 def write_netcdf(forecast, path):
@@ -148,6 +162,16 @@ def write_netcdf(forecast, path):
         hs.units = "m"
         hs.grid_mapping = "crs"
         hs[:] = np.ma.masked_invalid(forecast.hs_m)
+        if forecast.tp_s is not None:
+            tp = ds.createVariable("peak_wave_period", "f4", ("time", "y", "x"),
+                                   zlib=True, fill_value=np.float32(-9999))
+            tp.units = "s"
+            tp.long_name = "Smoothed relative spectral peak wave period (SWAN TPS)"
+            tp.grid_mapping = "crs"
+            tp.swan_quantity = "TPS"
+            tp.comment = ("No currents are modelled; undefined for zero waves and unavailable cells. "
+                          "SWAN TPS exception cells remain missing even when Hs is available.")
+            tp[:] = np.ma.masked_invalid(forecast.tp_s)
         for name, values, units in (("wind_speed", forecast.wind_speed_ms, "m s-1"),
                                     ("wind_from_direction", forecast.wind_from_degrees, "degrees")):
             var = ds.createVariable(name, "f4", ("time",))

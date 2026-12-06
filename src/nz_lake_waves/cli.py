@@ -19,6 +19,7 @@ def main():
     run.add_argument("--lake", required=True, help="Exact name or LINZ OBJECTID")
     run.add_argument("--wind", required=True, help="CSV: time,wind_speed_ms,wind_from_degrees")
     run.add_argument("--output", required=True, help="New NetCDF output path")
+    run.add_argument("--include-tp", action="store_true", help="Include SWAN TPS peak-period grids (requires period data)")
     args = parser.parse_args()
     if args.command == "lakes":
         for lake in available_lakes(args.data):
@@ -28,7 +29,8 @@ def main():
         rows = list(csv.DictReader(file))
     times = [datetime.fromisoformat(row["time"].replace("Z", "+00:00")) for row in rows]
     result = predict(args.lake, times, [float(row["wind_speed_ms"]) for row in rows],
-                     [float(row["wind_from_degrees"]) for row in rows], data=args.data)
+                     [float(row["wind_from_degrees"]) for row in rows], data=args.data,
+                     include_tp=args.include_tp)
     write_netcdf(result, args.output)
     print(f"Wrote {len(times)} grids for {result.lake['name']} to {args.output}")
 

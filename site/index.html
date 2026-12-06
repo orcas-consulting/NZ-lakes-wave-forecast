@@ -91,9 +91,9 @@ button { padding: 7px; margin: 6px 6px 6px 0; }
 </aside>
 <main class="map-area">
   <div id="map" aria-label="Lake wave map"></div>
-  <section class="map-legend" tabindex="0" aria-label="Significant wave height colour scale" title="Above 4 m uses the top colour">
-    <p><strong>Wave height (m)</strong><span class="legend-detail"><br>Fixed 0–4 m scale, expanded at low heights. Above 4 m uses the top colour.</span></p>
-    <div class="wave-scale" aria-label="Wave height in metres, from 0 to 4, marked every 0.25 metres">
+  <section class="map-legend" tabindex="0" aria-label="Significant wave height colour scale" title="Above 3 m uses the top colour">
+    <p><strong>Wave height (m)</strong><span class="legend-detail"><br>Fixed 0–3 m scale, expanded at low heights.</span></p>
+    <div class="wave-scale" aria-label="Wave height in metres, from 0 to 3, marked every 0.25 metres">
       <div class="gradient"></div>
       <div id="scaleTicks" aria-hidden="true"></div>
     </div>
@@ -363,9 +363,9 @@ async function showCase(speed, direction, description) {
       el("caseinfo").textContent = description + "\nWave estimate unavailable: this simulation did not pass its checks.";
       return;
     }
-    overlay = L.imageOverlay(base + "hs_overlay_palette3.png", selected.overlay_bounds, {opacity: 0.9}).addTo(map);
+    overlay = L.imageOverlay(base + "hs_overlay_palette4.png", selected.overlay_bounds, {opacity: 0.9}).addTo(map);
     overlay.on("error", () => { if (id === renderId) el("caseinfo").textContent = description + "\nCase image could not be loaded."; });
-    el("preview").href = base + "hs_preview_palette3.png";
+    el("preview").href = base + "hs_preview_palette4.png";
     el("preview").hidden = false;
     el("caseinfo").textContent = description + (s === 0
       ? "\nAssumed Hs 0 m on known wet cells; no residual waves. Not a SWAN run." +
@@ -401,10 +401,10 @@ Promise.all(["data/swan_models/inventory.json", "data/lake_grids_refined/invento
     throw new Error("Invalid wave colour palette");
   }
   document.querySelector(".gradient").style.background = `linear-gradient(to top, ${palette.join(", ")})`;
-  for (let i = 0; i <= 16; i++) {
+  for (let i = 0; i <= 12; i++) {
     const height = i / 4, tick = document.createElement("span");
     tick.className = "scale-tick";
-    tick.style.bottom = `${100 * Math.sqrt(height / 4)}%`;
+    tick.style.bottom = `${100 * Math.sqrt(height / 3)}%`;
     tick.textContent = height.toFixed(2);
     el("scaleTicks").append(tick);
   }

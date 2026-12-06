@@ -1,6 +1,7 @@
 """Prepare and run provisional stationary SWAN lake cases."""
 
 import argparse
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -28,9 +29,9 @@ MISSING = -9999
 PALETTE = json.loads((ROOT / "swan_palette.json").read_text(encoding="utf-8"))
 WAVE_COLORMAP = LinearSegmentedColormap.from_list("lake_waves", PALETTE).copy()
 WAVE_COLORMAP.set_bad((0, 0, 0, 0))
-WAVE_NORM = PowerNorm(gamma=0.5, vmin=0, vmax=4, clip=True)
-OVERLAY_IMAGE = "hs_overlay_palette3.png"
-PREVIEW_IMAGE = "hs_preview_palette3.png"
+WAVE_NORM = PowerNorm(gamma=0.5, vmin=0, vmax=3, clip=True)
+OVERLAY_IMAGE = "hs_overlay_palette4.png"
+PREVIEW_IMAGE = "hs_preview_palette4.png"
 TO_LL = Transformer.from_crs(2193, 4326, always_xy=True)
 TO_NZTM = Transformer.from_crs(4326, 2193, always_xy=True)
 TO_WEB = Transformer.from_crs(2193, 3857, always_xy=True)
@@ -139,11 +140,13 @@ WIND {speed} {direction}
 GEN3 WESTH
 BLOCK 'COMPGRID' NOHEADER 'hs.txt' LAYOUT 1 HSIGN
 BLOCK 'COMPGRID' NOHEADER 'depth.txt' LAYOUT 1 DEPTH
+BLOCK 'COMPGRID' NOHEADER 'tp.txt' LAYOUT 1 TPS
 COMPUTE
 STOP
 """
     (folder / "INPUT").write_text(commands, encoding="ascii")
     dump(folder / "case.json", {"lake": lake, "wind_speed_ms": speed, "wind_from_true_north_degrees": direction,
+                                  "period_quantity": "TPS",
                                   "unknown_cells": "SWAN exception; may include missing water and artificially block wave propagation",
                                   "spectrum": "36 directions, 0.04-2 Hz, 30 frequency meshes; GEN3 WESTH; defaults otherwise"})
     started = time.monotonic()
@@ -197,39 +200,56 @@ def parse_block(path):
     return numbers.reshape((200, 200))
 
 
+def checked_outputs(folder):
+    log = (folder / "PRINT").read_text(encoding="utf-8", errors="replace")
+    if re.search(r"\*\*\s*(?:Severe\s+)?Error", log, re.I):
+        raise ValueError("SWAN print file reports an error")
+    accuracy = re.findall(r"accuracy OK in\s+([\d.]+)\s*%.*?\(\s*([\d.]+)\s*%\s*required\)", log, re.I)
+    if not accuracy:
+        raise ValueError("No recognizable SWAN convergence criterion in PRINT")
+    achieved, required = map(float, accuracy[-1])
+    if achieved < required:
+        raise ValueError(f"SWAN did not converge: {achieved}% < {required}%")
+    hs, depth = parse_block(folder / "hs.txt"), parse_block(folder / "depth.txt")
+    bottom = np.loadtxt(folder / "bottom.txt")
+    valid = hs >= 0
+    if not valid.any() or np.any((hs < 0) & (hs != -9)):
+        raise ValueError("Unexpected wave-height output or no wet output cells")
+    if np.any(valid & ((bottom <= 0) | (depth <= 0))):
+        raise ValueError("Wave output exists on an unknown or dry input cell")
+    if not np.allclose(depth[valid], np.maximum(bottom[valid], 0.05), rtol=0.00051, atol=0.001):
+        raise ValueError("SWAN output depths do not match input depths")
+    case = json.loads((folder / "case.json").read_text(encoding="utf-8"))
+    quality = {
+        "convergence_summary": f"{achieved:g}% of wet points met {required:g}% criterion",
+        "wet_output_cells": int(valid.sum()), "maximum_hs_m": float(hs[valid].max()),
+        "removed_point_warnings": log.count("Point removed from computational grid"),
+    }
+    tp = None
+    if case.get("period_quantity") == "TPS":
+        tp = parse_block(folder / "tp.txt")
+        if np.any((tp < 0) & (tp != -9)) or np.any((hs > 0) & (tp == 0)):
+            raise ValueError("Invalid TPS output on cells with nonzero waves")
+        quality["unavailable_tp_cells"] = int(((hs > 0) & (tp == -9)).sum())
+        tp = np.where((hs > 0) & (tp > 0), tp, np.nan)
+    return hs, depth, tp, quality
+
+
 def validate_case(folder):
     status_path = folder / "status.json"
     status = json.loads(status_path.read_text(encoding="utf-8"))
     if status["status"] not in ("needs_quality_check", "quality_failed") or not status.get("normal_end") or status.get("returncode") != 0:
         raise ValueError(f"{folder}: case has not completed normally")
     try:
-        log = (folder / "PRINT").read_text(encoding="utf-8", errors="replace")
-        if re.search(r"\*\*\s*(?:Severe\s+)?Error", log, re.I):
-            raise ValueError("SWAN print file reports an error")
-        accuracy = re.findall(r"accuracy OK in\s+([\d.]+)\s*%.*?\(\s*([\d.]+)\s*%\s*required\)", log, re.I)
-        if not accuracy:
-            raise ValueError("No recognizable SWAN convergence criterion in PRINT")
-        achieved, required = map(float, accuracy[-1])
-        if achieved < required:
-            raise ValueError(f"SWAN did not converge: {achieved}% < {required}%")
-        hs, depth = parse_block(folder / "hs.txt"), parse_block(folder / "depth.txt")
-        bottom = np.loadtxt(folder / "bottom.txt")
+        hs, _, _, quality = checked_outputs(folder)
         valid = hs >= 0
-        if not valid.any() or np.any((hs < 0) & (hs != -9)):
-            raise ValueError("Unexpected wave-height output or no wet output cells")
-        if np.any(valid & ((bottom <= 0) | (depth <= 0))):
-            raise ValueError("Wave output exists on an unknown or dry input cell")
-        if not np.allclose(depth[valid], np.maximum(bottom[valid], 0.05), rtol=0.00051, atol=0.001):
-            raise ValueError("SWAN output depths do not match input depths")
         case = json.loads((folder / "case.json").read_text(encoding="utf-8"))
         for name in (OVERLAY_IMAGE, PREVIEW_IMAGE):
             if (folder / name).exists():
                 raise FileExistsError(f"Refusing to overwrite {folder / name}")
         draw_images(folder, np.where(valid, hs, np.nan), case)
         status.pop("quality_error", None)
-        status.update(status="validated", convergence_summary=f"{achieved:g}% of wet points met {required:g}% criterion",
-                      wet_output_cells=int(valid.sum()), maximum_hs_m=float(hs[valid].max()),
-                      removed_point_warnings=log.count("Point removed from computational grid"))
+        status.update(status="validated", **quality)
     except (ValueError, OSError) as exc:
         status.update(status="quality_failed", quality_error=str(exc))
         dump(status_path, status)
@@ -238,11 +258,8 @@ def validate_case(folder):
     print(f"Validated {folder}: {status['convergence_summary']}; max Hs {status['maximum_hs_m']} m")
 
 
-def draw_images(folder, hs, case):
-    lake = case["lake"]
-    dx, dy = lake["dx_m"], lake["dy_m"]
-    xmin, ymin = lake["x0_nztm"] - dx / 2, lake["y0_nztm"] - dy / 2
-    xmax, ymax = xmin + 200 * dx, ymin + 200 * dy
+@lru_cache(maxsize=1)
+def overlay_indices(xmin, ymin, xmax, ymax, dx, dy):
     left, bottom, right, top = TO_WEB.transform_bounds(xmin, ymin, xmax, ymax, densify_pts=21)
     xx = left + (np.arange(800) + 0.5) * (right - left) / 800
     yy = top - (np.arange(800) + 0.5) * (top - bottom) / 800
@@ -250,6 +267,15 @@ def draw_images(folder, hs, case):
     cols = np.floor((east - xmin) / dx).astype(int)
     rows = np.floor((ymax - north) / dy).astype(int)
     inside = (cols >= 0) & (cols < 200) & (rows >= 0) & (rows < 200)
+    return rows, cols, inside
+
+
+def draw_images(folder, hs, case):
+    lake = case["lake"]
+    dx, dy = lake["dx_m"], lake["dy_m"]
+    xmin, ymin = lake["x0_nztm"] - dx / 2, lake["y0_nztm"] - dy / 2
+    xmax, ymax = xmin + 200 * dx, ymin + 200 * dy
+    rows, cols, inside = overlay_indices(xmin, ymin, xmax, ymax, dx, dy)
     sampled = np.full((800, 800), np.nan)
     sampled[inside] = hs[rows[inside], cols[inside]]
     for name in (OVERLAY_IMAGE, PREVIEW_IMAGE):
@@ -266,8 +292,8 @@ def draw_images(folder, hs, case):
     ax.set_title(title)
     ax.set_xlabel("NZTM easting (m)\nProvisional stationary scenario; not a safety forecast")
     ax.set_ylabel("NZTM northing (m)")
-    fig.colorbar(image, ax=ax, label="Hs (m), values above 4 m clipped",
-                 ticks=np.arange(0, 4.01, 0.25), format="%.2f")
+    fig.colorbar(image, ax=ax, label="Hs (m), values above 3 m clipped",
+                 ticks=np.arange(0, 3.01, 0.25), format="%.2f")
     fig.savefig(folder / PREVIEW_IMAGE, dpi=130)
     plt.close(fig)
 

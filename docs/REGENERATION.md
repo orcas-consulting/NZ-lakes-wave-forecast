@@ -57,3 +57,46 @@ Input source URLs, size, MD5 values, contact actions, assumptions, licenses,
 coverage and unresolved questions are documented in
 [project history](PROJECT_HISTORY.md) and [DATA_ACCESS.md](DATA_ACCESS.md).
 Map and data rights must be reviewed before public redistribution.
+
+## Adding smoothed peak period to the preserved Hs library
+
+The original 2,880 cases saved only Hs and depth. Tp must be calculated by
+SWAN, not estimated from those values. New `swan_lakes.py` cases now also
+request `BLOCK 'COMPGRID' NOHEADER 'tp.txt' LAYOUT 1 TPS`. For the existing
+library, run the separate, resumable utility from this repository:
+
+```powershell
+# Initial real solver check; optional if the library has already been checked.
+python tools\add_wave_period.py --workspace .. --output build\period-runs-tps --workers 1 --max-cases 1
+# Resume that output and run every lake/case with four single-threaded solvers.
+python tools\add_wave_period.py --workspace .. --output build\period-runs-tps --workers 4
+# Only after every case validates:
+python tools\package_data.py --workspace .. --period-data build\period-runs-tps --output build\release-v1.2 --version v1.2.0
+```
+
+Each rerun copies original input/bottom/metadata into the separate output,
+adds TPS, preserves logs, checks normal solver termination and convergence,
+and requires exact Hs/depth equality against the original. Successful cases
+are reused only after source, executable and output checksums are checked.
+SWAN -9 TPS exceptions are preserved as missing periods, including when Hs
+is positive, with explicit `unavailable_tp_cells` counts. Their cause is not
+inferred and no period is filled. Invalid zero periods on positive-Hs cells
+are still rejected.
+The original model directories are never overwritten. The default case
+timeout is 600 seconds. A failed/incomplete existing directory is rejected:
+inspect its logs and move that specifically identified case aside before a
+retry; do not delete the original data or silently replace a successful case.
+
+`run.lock` prevents concurrent rerun batches using the same output. If a
+process was interrupted, verify the PID recorded there is no longer running
+before removing that exact stale lock. `summary.json` is updated atomically
+and records counts, failures, timings, provenance and per-case status.
+Packaging rejects partial or failed batches and includes those provenance
+records in the release. A separate output directory is required for each
+immutable release; an existing release directory is not overwritten.
+
+Historic Hs runs used approximately 27 solver-hours; four workers suggest
+roughly seven hours, but this is only an estimate and depends on contention
+and the actual TPS runs. The first real Taupo TPS check passed in 45 seconds,
+with unchanged Hs/depth and periods 0.6444-3.067 s. Numerical convergence
+and exact reproduction do not constitute observational validation.

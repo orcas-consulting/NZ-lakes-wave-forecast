@@ -211,7 +211,7 @@ python swan_lakes.py retry --lake 60683 --speed 10 --direction 300 --timeout 100
 # Create missing assumed-calm fields for ready lakes; never invokes SWAN.
 python swan_lakes.py calm
 
-# Add palette3 images to previously validated cases, preserving old images.
+# Add palette4 images to previously validated cases, preserving old images.
 python swan_lakes.py render
 
 # After obtaining a real datum-matched level, record its value and source.
@@ -245,24 +245,29 @@ verify the source itself.
 Per case, `INPUT` and `bottom.txt` are SWAN inputs; `case.json` contains the
 lake, wind, reference level, SHA-256 of input grid and assumptions; `PRINT`,
 `stdout.txt`, `norm_end`, `hs.txt` and `depth.txt` preserve the solver output.
-`status.json` records completion and checks. `hs_preview_palette3.png` is a
-labelled NZTM figure and `hs_overlay_palette3.png` is the transparent Web
-Mercator map image; both use the same fixed 0–4 m Hs scale, with higher
-values clipped. The colour position is `sqrt(Hs / 4)`, providing more
+New nonzero cases also write `tp.txt` using SWAN `TPS`, the smoothed
+relative spectral peak period in seconds. It is undefined on zero-wave
+cells. Historic cases did not save periods; their separate TPS reruns and
+numeric API are documented in [regeneration](REGENERATION.md) and
+[numeric model](MODEL.md).
+`status.json` records completion and checks. `hs_preview_palette4.png` is a
+labelled NZTM figure and `hs_overlay_palette4.png` is the transparent Web
+Mercator map image; both use the same fixed 0–3 m Hs scale, with higher
+values clipped in colour only. The colour position is `sqrt(Hs / 3)`, providing more
 distinction at small heights while keeping the same mapping for every case.
 The viewer legend and preview colourbar label every 0.25 m, with ticks spaced
 according to this nonlinear mapping. The shared [swan_palette.json](swan_palette.json) contains
 colour stops sampled from the user's reference image, ordered from dark blue
 at low values through teal, green, yellow/orange and red to purple at high
 values; the viewer legend uses the same stops. Original images and the prior
-linear `palette2` images are retained. Case folders are
+linear `palette2` and 0–4 m `palette3` images are retained. Case folders are
 `data/swan_models/<LINZ OBJECTID>/u<speed>_d<direction>/`. Only status
 `validated` is displayed for nonzero winds: this means **basic numerical
 checks passed**, not scientific validation or fitness for safety decisions.
 The separate `calm_analytic` folder contains its own `case.json`, `hs.txt`,
-`status.json` (`analytic_calm`) and palette3 images. It does not replace
+`status.json` (`analytic_calm`) and palette4 images. It does not replace
 historical `u00_d000` files. Existing output is not overwritten; `render`
-skips complete palette3 pairs and rejects partial pairs for manual review.
+skips complete palette4 pairs and rejects partial pairs for manual review.
 
 The script requires normal termination, no reported SWAN errors, the last
 reported iteration to meet SWAN's printed convergence threshold, 40,000

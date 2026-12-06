@@ -66,6 +66,38 @@ class LookupTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
             predict(7, [self.time], [5], [0], data=self.root)
 
+    def test_peak_period_requires_period_data(self):
+        with self.assertRaisesRegex(ValueError, "no SWAN TPS"):
+            predict(7, [self.time], [5], [0], data=self.root, include_tp=True)
+
+    def test_peak_period_uses_same_case_and_is_undefined_for_calm(self):
+        path = self.root / "lookup" / "7.npz"
+        with np.load(path) as archive:
+            arrays = {name: archive[name] for name in archive.files}
+        arrays["tp"] = arrays["hs"] / 10 + 1
+        arrays["tp"][:, :, 0, 1] = np.nan
+        np.savez_compressed(path, **arrays)
+        manifest_path = self.root / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["lakes"][0].update(period_quantity="TPS", lookup_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        result = predict(7, [self.time + timedelta(hours=i) for i in range(3)],
+                         [2.4, 7.5, 5], [0, 15, 360], data=self.root, include_tp=True)
+        self.assertTrue(np.isnan(result.tp_s[0]).all())
+        self.assertAlmostEqual(result.tp_s[1, 1, 1], 2.4, places=6)
+        self.assertAlmostEqual(result.tp_s[2, 1, 1], 1.1, places=6)
+        self.assertTrue(np.isnan(result.tp_s[:, 0, 0]).all())
+        self.assertTrue(np.isnan(result.tp_s[1:, 0, 1]).all())
+        self.assertTrue(np.isfinite(result.hs_m[1:, 0, 1]).all())
+        out = self.root / "periods.nc"
+        write_netcdf(result, out)
+        with netCDF4.Dataset(str(out)) as ds:
+            self.assertEqual(ds["peak_wave_period"].units, "s")
+            self.assertEqual(ds["peak_wave_period"].swan_quantity, "TPS")
+            self.assertTrue(ds["peak_wave_period"][0].mask.all())
+            self.assertTrue(ds["peak_wave_period"][1:, 0, 1].mask.all())
+            np.testing.assert_allclose(ds["peak_wave_period"][1:, 1, 1], result.tp_s[1:, 1, 1])
+
     def test_cli_writes_maori_names_with_ascii_parent_encoding(self):
         manifest_path = self.root / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))

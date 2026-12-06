@@ -29,6 +29,7 @@ To publish a new dataset:
 2. With NumPy, netCDF4 and Pillow installed, run:
 
    ```powershell
+   python -m pip install -e ".[data]"
    python tools\package_data.py --workspace E:\path\to\original-workspace --output build\release-v2 --version v2.0.0
    ```
 
@@ -39,6 +40,9 @@ To publish a new dataset:
    matching code, upload the ZIPs to the corresponding GitHub Release, then
    publish it. A push before the release exists will fail the deployment
    workflow explicitly; the release-published event retries it.
+   For a Tp-enabled release, add `--period-data build\period-runs-tps` after
+   the complete TPS batch has passed. Partial batches are rejected; source,
+   solver and period-output provenance is included in the site data.
 4. Inspect the Actions test/deploy runs and open the deployed page; compare
    its `data/manifest.json` version and a few representative numeric/visual
    results with their source cases. If deployment is not enabled or fails,
