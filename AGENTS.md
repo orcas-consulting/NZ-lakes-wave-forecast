@@ -66,6 +66,15 @@ and the mobile chart toggle works. The preview server is detached session
 2227 at `http://127.0.0.1:51664/swan_viewer.html`; leave it running.
 Nine repository tests and 17 original SWAN/server tests passed after the
 TPS changes. This colour-only data release still has no Tp cube.
+Release assets were uploaded and their sizes/SHA-256 digests independently
+confirmed by GitHub before publication. Main commit `318b09c` passed Tests
+run `47678821052` and Pages deployment `47678821024`. The initial release-tag
+deploy was rejected because the `github-pages` environment permits only
+`main`; the workflow now dispatches `main` on release publication instead
+of weakening that protection. The live page matches the committed canonical
+HTML (LF versus the Windows working copy's CRLF), reports v1.1.0, and serves
+matching palette4 assets. All three viewport checks also passed on the public
+site, and the Python default data endpoint returned a v1.1.0 Taupo grid.
 
 ## Current peak-period regeneration
 
@@ -95,6 +104,11 @@ differ. Nine rejected and four interrupted generated attempts were preserved
 in `build/period-runs-tps-attempts-20261207/`; 53 successful cases were kept.
 The replacement batch revalidates those successes and reruns the archived
 attempts; original Hs cases were not changed.
+At 2026-12-06 17:26 UTC (7 December NZDT), the replacement batch had
+137/2,880 validated cases, zero failures and 59 reported unavailable TPS
+cells. Progress remains in `build/period-runs-tps/summary.json`; this is not
+a complete period dataset yet. Actual rerun, packaging and NetCDF checks
+confirmed the two missing TPS cells in `u05_d030` while preserving all Hs.
 
 On successful completion, the same detached command automatically packages
 `build/release-v1.2/` using `--period-data` and version `v1.2.0`.
