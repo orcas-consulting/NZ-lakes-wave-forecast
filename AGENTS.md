@@ -28,8 +28,10 @@ status, grid hash, scenario, wet-cell count and maximum and round-trips the
 numeric cube. Independently checked all 40 NPZ hashes and selected Taupō and
 Pupuke grids and coordinates against the original data. GitHub's Tests
 workflow passed; headless Chrome loaded the assembled site and a live
-seven-day Open-Meteo forecast. Run `python -m unittest discover -s tests -v`
-after installing the package.
+seven-day Open-Meteo forecast. The release-triggered Pages workflow downloaded
+and verified both private assets and built/uploaded the artifact successfully;
+the deployment step failed because Pages is unavailable on the current plan.
+Run `python -m unittest discover -s tests -v` after installing the package.
 
 Python and the site must agree on half-up wind speed/direction selection,
 360-degree wrapping, 0–30 m/s bounds, and the assumed calm below 2.5 m/s.
