@@ -25,7 +25,9 @@ basemap and Open-Meteo require internet. See [deployment](docs/DEPLOYMENT.md)
 and [sources](site/sources.html).
 
 The wind timeline shows speeds in km/h and weekdays in New Zealand local
-time. Case selection still uses the original wind speeds in m/s.
+time. Case selection still uses the original wind speeds in m/s. On phones,
+tap **Show wind chart** to expand the timeline or **Hide wind chart** to
+give the map more room.
 
 ## Python model
 

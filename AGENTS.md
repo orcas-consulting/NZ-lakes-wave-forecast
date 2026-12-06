@@ -40,6 +40,8 @@ Python and the site must agree on half-up wind speed/direction selection,
 360-degree wrapping, 0–30 m/s bounds, and the assumed calm below 2.5 m/s.
 The website wind chart converts m/s to km/h for display only, pins its
 labelled y-axis while scrolling, and labels x ticks in Pacific/Auckland time.
+On mobile the chart starts collapsed and expands the map area when opened;
+the compact legend retains all 0.25 m ticks in alternating columns.
 Do not silently treat NaN/missing areas as land or as zero waves. Time
 series use timezone-aware UTC instants; horizontal CRS is EPSG:2193.
 Water levels, model physics, coverage and simulated stationary behavior

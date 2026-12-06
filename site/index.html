@@ -18,6 +18,7 @@ aside { width: 380px; max-width: 46%; overflow: auto; padding: 16px; background:
 .timeline-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .timeline-heading strong { font-size: 14px; }
 #timelineSummary { font-size: 12px; }
+.timeline-toggle { display: none; }
 .chart-scroll { overflow-x: auto; }
 .chart-axis { position: sticky; left: 0; width: 68px; height: 0; z-index: 1; pointer-events: none; }
 #windAxis { display: block; width: 68px; height: 110px; background: rgba(247,250,251,.95); }
@@ -50,6 +51,21 @@ button { padding: 7px; margin: 6px 6px 6px 0; }
   .layout { flex-direction: column-reverse; height: auto; min-height: 100vh; }
   aside { width: 100%; max-width: none; height: auto; overflow: visible; }
   .map-area { flex: none; width: 100%; height: 70vh; min-height: 450px; }
+  .map-area.chart-open { height: 95vh; min-height: 640px; }
+  .timeline { margin: 0 6px 6px; padding: 6px 8px; }
+  .timeline-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; }
+  #timelineSummary { grid-column: 1 / -1; grid-row: 2; font-size: 11px; }
+  .timeline-toggle { display: block; grid-column: 2; grid-row: 1; margin: 0; padding: 5px 8px; }
+  .map-legend { align-self: start; max-height: 100%; width: 98px; margin: 6px; padding: 6px; }
+  .legend-detail { display: none; }
+  .wave-scale { height: 260px; margin: 10px 0; }
+  .gradient { width: 12px; margin-left: 32px; }
+  .scale-tick { font-size: 10px; }
+  .scale-tick:nth-child(odd) { left: auto; right: calc(100% - 29px); }
+  .scale-tick:nth-child(odd)::before { display: none; }
+  .scale-tick:nth-child(odd)::after { content: ""; display: inline-block; width: 4px; border-top: 1px solid; margin-left: 2px; vertical-align: middle; }
+  .scale-tick:nth-child(even) { left: 48px; }
+  .scale-tick:nth-child(even)::before { width: 4px; margin-right: 2px; }
 }
 </style>
 </head>
@@ -75,8 +91,8 @@ button { padding: 7px; margin: 6px 6px 6px 0; }
 </aside>
 <main class="map-area">
   <div id="map" aria-label="Lake wave map"></div>
-  <section class="map-legend" tabindex="0" aria-label="Significant wave height colour scale">
-    <p><strong>Wave height (m)</strong><br>Fixed 0–4 m scale, expanded at low heights. Above 4 m uses the top colour.</p>
+  <section class="map-legend" tabindex="0" aria-label="Significant wave height colour scale" title="Above 4 m uses the top colour">
+    <p><strong>Wave height (m)</strong><span class="legend-detail"><br>Fixed 0–4 m scale, expanded at low heights. Above 4 m uses the top colour.</span></p>
     <div class="wave-scale" aria-label="Wave height in metres, from 0 to 4, marked every 0.25 metres">
       <div class="gradient"></div>
       <div id="scaleTicks" aria-hidden="true"></div>
@@ -85,12 +101,15 @@ button { padding: 7px; margin: 6px 6px 6px 0; }
   <section class="timeline" aria-label="Forecast wind timeline">
     <div class="timeline-heading"><strong>Forecast wind</strong>
       <span id="timelineSummary">Waiting for forecast.</span>
+      <button id="timelineToggle" class="timeline-toggle" type="button" aria-expanded="true" aria-controls="timelineContent">Hide wind chart</button>
     </div>
-    <div class="chart-scroll" id="chartScroll">
-      <div class="chart-axis"><svg id="windAxis" aria-hidden="true" hidden></svg></div>
-      <svg id="windChart" role="img" aria-label="Hourly forecast wind speed in kilometres per hour and direction of travel. Click a time or use the forecast hour slider." hidden></svg>
+    <div id="timelineContent">
+      <div class="chart-scroll" id="chartScroll">
+        <div class="chart-axis"><svg id="windAxis" aria-hidden="true" hidden></svg></div>
+        <svg id="windChart" role="img" aria-label="Hourly forecast wind speed in kilometres per hour and direction of travel. Click a time or use the forecast hour slider." hidden></svg>
+      </div>
+      <p class="timeline-note">Arrows show wind travel direction every 3 hours and at the selected hour when wind is nonzero · times Pacific/Auckland · scroll and click to select</p>
     </div>
-    <p class="timeline-note">Arrows show wind travel direction every 3 hours and at the selected hour when wind is nonzero · times Pacific/Auckland · scroll and click to select</p>
   </section>
 </main>
 </div>
@@ -117,6 +136,18 @@ document.querySelectorAll(".info").forEach(info => {
   });
 });
 const map = L.map("map").setView([-41.5, 173], 5);
+const mobileLayout = window.matchMedia("(max-width: 650px)");
+function setTimelineExpanded(expanded) {
+  el("timelineContent").hidden = !expanded;
+  el("timelineToggle").setAttribute("aria-expanded", String(expanded));
+  el("timelineToggle").textContent = expanded ? "Hide wind chart" : "Show wind chart";
+  document.querySelector(".map-area").classList.toggle("chart-open", mobileLayout.matches && expanded);
+  map.invalidateSize({pan: false});
+}
+setTimelineExpanded(!mobileLayout.matches);
+mobileLayout.addEventListener("change", () => setTimelineExpanded(!mobileLayout.matches));
+el("timelineToggle").addEventListener("click", () =>
+  setTimelineExpanded(el("timelineToggle").getAttribute("aria-expanded") !== "true"));
 map.attributionControl.setPosition("topleft");
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
