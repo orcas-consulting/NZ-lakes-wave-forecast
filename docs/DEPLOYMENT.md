@@ -12,6 +12,10 @@ GitHub Pages is static and publicly accessible even when its source
 repository is private. GitHub Free organizations require a public
 repository for Pages; do not change repository visibility without approval.
 Private repositories may incur Actions charges, depending on plan.
+The initial attempt to enable Pages for this repository returned HTTP 422:
+"Your current plan does not support GitHub Pages for this repository."
+An eligible plan or an owner-approved visibility change is required before
+deployment. Review rights before publishing a public website.
 Pages must be suitable under its terms: it is not intended for commercial
 SaaS. The temporary Open-Meteo free API is explicitly non-commercial and
 rate-limited; don't use it for commercial use. Ripple integration is not yet

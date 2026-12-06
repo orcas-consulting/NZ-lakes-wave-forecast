@@ -18,8 +18,9 @@ This is not a transient wave model.
 ## Website
 
 The intended URL is
-https://orcas-consulting.github.io/NZ-lakes-wave-forecast/ . It may not be
-available until GitHub Pages is enabled for this private repository. The
+https://orcas-consulting.github.io/NZ-lakes-wave-forecast/ . It is not yet
+available: GitHub reported that the current plan cannot enable Pages for this
+private repository. See [deployment](docs/DEPLOYMENT.md) for options. The
 viewer uses Open-Meteo's free non-commercial API temporarily; Ripple forecast
 integration is future work and its interface is not yet known. OpenStreetMap
 basemap and Open-Meteo require internet. See [deployment](docs/DEPLOYMENT.md)
