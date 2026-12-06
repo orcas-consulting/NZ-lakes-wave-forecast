@@ -19,6 +19,9 @@ aside { width: 380px; max-width: 46%; overflow: auto; padding: 16px; background:
 .timeline-heading strong { font-size: 14px; }
 #timelineSummary { font-size: 12px; }
 .chart-scroll { overflow-x: auto; }
+.chart-axis { position: sticky; left: 0; width: 68px; height: 0; z-index: 1; pointer-events: none; }
+#windAxis { display: block; width: 68px; height: 110px; background: rgba(247,250,251,.95); }
+#windAxis[hidden] { display: none; }
 #windChart { display: block; width: 100%; min-width: 720px; height: 180px; cursor: crosshair; }
 #windChart[hidden] { display: none; }
 .timeline-note { margin: 2px 0 0; font-size: 11px; color: #536978; }
@@ -84,9 +87,10 @@ button { padding: 7px; margin: 6px 6px 6px 0; }
       <span id="timelineSummary">Waiting for forecast.</span>
     </div>
     <div class="chart-scroll" id="chartScroll">
-      <svg id="windChart" role="img" aria-label="Hourly forecast wind speeds and direction of travel. Click a time or use the forecast hour slider." hidden></svg>
+      <div class="chart-axis"><svg id="windAxis" aria-hidden="true" hidden></svg></div>
+      <svg id="windChart" role="img" aria-label="Hourly forecast wind speed in kilometres per hour and direction of travel. Click a time or use the forecast hour slider." hidden></svg>
     </div>
-    <p class="timeline-note">m/s · arrows show wind travel direction every 3 hours and at the selected hour when wind is nonzero · times Pacific/Auckland · scroll and click to select</p>
+    <p class="timeline-note">Arrows show wind travel direction every 3 hours and at the selected hour when wind is nonzero · times Pacific/Auckland · scroll and click to select</p>
   </section>
 </main>
 </div>
@@ -97,9 +101,11 @@ const el = id => document.getElementById(id);
 let models, grids, selected, forecast, forecastFetchedAt, overlay, windArrow, outline, requestId = 0, renderId = 0;
 const forecastCache = new Map(), pendingForecasts = new Map();
 const FORECAST_CACHE_MS = 5 * 60 * 1000;
+const CHART_LEFT = 68, CHART_RIGHT_PADDING = 18, KMH_PER_MS = 3.6;
 const localTimeFormat = new Intl.DateTimeFormat("sv-SE", {timeZone: "Pacific/Auckland", year: "numeric", month: "2-digit",
   day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
 const localOffsetFormat = new Intl.DateTimeFormat("en-NZ", {timeZone: "Pacific/Auckland", timeZoneName: "shortOffset"});
+const localWeekdayFormat = new Intl.DateTimeFormat("en-NZ", {timeZone: "Pacific/Auckland", weekday: "short"});
 let nextForecastCheck = 0;
 document.querySelectorAll(".info").forEach(info => {
   info.addEventListener("mouseenter", () => { info.open = true; });
@@ -138,37 +144,44 @@ function svgElement(name, attributes, text) {
   return node;
 }
 function renderTimeline() {
-  const chart = el("windChart"), summary = el("timelineSummary");
+  const chart = el("windChart"), axis = el("windAxis"), summary = el("timelineSummary");
   if (!forecast) {
     chart.setAttribute("hidden", "");
+    axis.setAttribute("hidden", "");
     chart.replaceChildren();
+    axis.replaceChildren();
     summary.textContent = "Waiting for forecast.";
     return;
   }
   chart.removeAttribute("hidden");
+  axis.removeAttribute("hidden");
   const count = forecast.time.length, index = Number(el("hour").value);
-  const width = Math.max(720, el("chartScroll").clientWidth, (count - 1) * 12 + 62);
+  const width = Math.max(720, el("chartScroll").clientWidth, (count - 1) * 12 + CHART_LEFT + CHART_RIGHT_PADDING);
   chart.style.width = `${width}px`;
-  const left = 44, right = width - 18, top = 14, bottom = 102, arrowY = 130;
+  const left = CHART_LEFT, right = width - CHART_RIGHT_PADDING, top = 14, bottom = 102, arrowY = 130;
   const x = i => count === 1 ? (left + right) / 2 : left + i * (right - left) / (count - 1);
-  const speeds = forecast.wind_speed_10m.filter(v => Number.isFinite(v) && v >= 0);
+  const speeds = forecast.wind_speed_10m.filter(v => Number.isFinite(v) && v >= 0).map(v => v * KMH_PER_MS);
   const maxSpeed = Math.max(5, Math.ceil(Math.max(0, ...speeds) / 5) * 5);
   const y = v => bottom - v / maxSpeed * (bottom - top);
   const validDirection = v => Number.isFinite(v) && v >= 0 && v <= 360;
   chart.setAttribute("viewBox", `0 0 ${width} 180`);
   chart.replaceChildren();
+  axis.replaceChildren();
   const add = (name, attrs, text) => chart.append(svgElement(name, attrs, text));
-  const step = Math.max(1, Math.ceil(maxSpeed / 4));
+  const addAxis = (name, attrs, text) => axis.append(svgElement(name, attrs, text));
+  addAxis("text", {x: 12, y: (top + bottom) / 2, transform: `rotate(-90 12 ${(top + bottom) / 2})`,
+    "text-anchor": "middle", fill: "#536978", "font-size": 10}, "Wind speed (km/h)");
+  const step = Math.max(5, Math.ceil(maxSpeed / 20) * 5);
   for (let value = 0; value <= maxSpeed; value += step) {
     add("line", {x1: left, y1: y(value), x2: right, y2: y(value), stroke: "#d8e3e8"});
-    add("text", {x: left - 8, y: y(value) + 4, "text-anchor": "end", fill: "#536978", "font-size": 11}, String(value));
+    addAxis("text", {x: left - 8, y: y(value) + 4, "text-anchor": "end", fill: "#536978", "font-size": 11}, String(value));
   }
   let path = "", connected = false;
   forecast.wind_speed_10m.forEach((speed, i) => {
     if (!Number.isFinite(speed) || speed < 0) { connected = false; return; }
-    path += `${connected ? "L" : "M"}${x(i)} ${y(speed)} `;
+    path += `${connected ? "L" : "M"}${x(i)} ${y(speed * KMH_PER_MS)} `;
     connected = true;
-    add("circle", {cx: x(i), cy: y(speed), r: 2, fill: "#087f8c"});
+    add("circle", {cx: x(i), cy: y(speed * KMH_PER_MS), r: 2, fill: "#087f8c"});
   });
   add("path", {d: path, fill: "none", stroke: "#087f8c", "stroke-width": 2});
   forecast.wind_direction_10m.forEach((direction, i) => {
@@ -180,20 +193,21 @@ function renderTimeline() {
   });
   for (let i = 0; i < count; i += 12) {
     add("text", {x: x(i), y: 160, "text-anchor": i === 0 ? "start" : "middle",
-      fill: "#536978", "font-size": 11}, forecast.time[i].slice(5).replace("T", " "));
+      fill: "#536978", "font-size": 11},
+      `${localWeekdayFormat.format(forecast.time_epoch[i])} ${forecast.time[i].slice(5).replace("T", " ")}`);
   }
   const speed = forecast.wind_speed_10m[index], direction = forecast.wind_direction_10m[index];
-  const speedText = Number.isFinite(speed) && speed >= 0 ? `${speed.toFixed(1)} m/s` : "speed unavailable";
+  const speedText = Number.isFinite(speed) && speed >= 0 ? `${(speed * KMH_PER_MS).toFixed(1)} km/h` : "speed unavailable";
   const directionText = speed === 0 ? "calm; direction undefined" :
     validDirection(direction) ? `from ${direction}° true` : "direction unavailable";
   summary.textContent = `${forecast.time[index].replace("T", " ")} ${forecast.time_offset[index]} · ${speedText} · ${directionText}`;
   add("line", {x1: x(index), y1: top, x2: x(index), y2: 145,
     stroke: "#c14f38", "stroke-width": 2, "stroke-dasharray": "4 3", "data-selected-hour": index});
   if (Number.isFinite(speed) && speed >= 0) {
-    add("circle", {cx: x(index), cy: y(speed), r: 4, fill: "#c14f38", stroke: "white", "stroke-width": 1.5});
+    add("circle", {cx: x(index), cy: y(speed * KMH_PER_MS), r: 4, fill: "#c14f38", stroke: "white", "stroke-width": 1.5});
   }
   const scroll = el("chartScroll"), selectedX = x(index);
-  if (selectedX < scroll.scrollLeft + 25) scroll.scrollLeft = Math.max(0, selectedX - 25);
+  if (selectedX < scroll.scrollLeft + CHART_LEFT + 5) scroll.scrollLeft = Math.max(0, selectedX - CHART_LEFT - 5);
   else if (selectedX > scroll.scrollLeft + scroll.clientWidth - 25) scroll.scrollLeft = selectedX - scroll.clientWidth + 25;
 }
 function choose() {
@@ -343,7 +357,7 @@ el("next").addEventListener("click", () => { el("hour").stepUp(); showHour(); })
 el("windChart").addEventListener("click", event => {
   if (!forecast) return;
   const rect = event.currentTarget.getBoundingClientRect();
-  const left = 44, right = rect.width - 18;
+  const left = CHART_LEFT, right = rect.width - CHART_RIGHT_PADDING;
   const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left - left) / (right - left)));
   el("hour").value = Math.round(fraction * (forecast.time.length - 1));
   showHour();
