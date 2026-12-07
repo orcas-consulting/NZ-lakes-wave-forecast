@@ -18,6 +18,7 @@ aside { width: 380px; max-width: 46%; overflow: auto; padding: 16px; background:
 .timeline-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .timeline-heading strong { font-size: 14px; }
 #timelineSummary { font-size: 12px; }
+#periodSummary { font-size: 12px; margin-top: 3px; }
 .timeline-toggle { display: none; }
 .chart-scroll { overflow-x: auto; }
 .chart-axis { position: sticky; left: 0; width: 68px; height: 0; z-index: 1; pointer-events: none; }
@@ -84,7 +85,7 @@ button { padding: 7px; margin: 6px 6px 6px 0; }
 <input id="hour" type="range" min="0" max="0" value="0" disabled>
 <button id="previous" disabled>Previous hour</button><button id="next" disabled>Next hour</button>
 <div id="caseinfo" class="status">No case selected.</div>
-<details class="info"><summary>How to read this map</summary><div class="info-panel"><p>Nearest lookup case only; no interpolation. Wind speeds below 2.5 m/s round to an assumed calm, zero-wave field, not a SWAN result. Wind speeds over 30 m/s or missing cases are not shown. Blank regions are not necessarily dry.<br><br>The map arrow shows where the wind is blowing, not modelled wave direction. Estimates assume steady, uniform wind and approximate lake levels; they do not include gusts or changing wave growth.</p></div></details>
+<details class="info"><summary>How to read this map</summary><div class="info-panel"><p>Nearest lookup case only; no interpolation. Wind speeds below 2.5 m/s round to an assumed calm, zero-wave field, not a SWAN result. Wind speeds over 30 m/s or missing cases are not shown. Blank regions are not necessarily dry.<br><br>Maximum wave period is the longest available SWAN TPS peak period across the lake for the selected case, not necessarily at the highest wave. Calm has no defined period. Where some cells are unavailable, the actual maximum could be higher.<br><br>The map arrow shows where the wind is blowing, not modelled wave direction. Estimates assume steady, uniform wind and approximate lake levels; they do not include gusts or changing wave growth.</p></div></details>
 <p><a id="preview" hidden target="_blank" rel="noopener">Open labelled case image</a></p>
 <details class="info"><summary>Data sources</summary><div class="info-panel"><p>Forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; free API is non-commercial only; check terms). Lake outlines: LINZ CC BY 4.0. Bathymetry: Pearson et al. CC BY-SA 4.0 or Hayward CC BY 4.0; check underlying rights. <a href="sources.html">Source details</a>.</p></div></details>
 <details class="info"><summary>Forecast updates</summary><div class="info-panel"><p id="forecastdetails">Forecasts are checked every five minutes while this page is visible. Recently fetched forecasts are reused when switching lakes. The provider does not supply a model issue time; updates may take up to five minutes to appear. Refresh forecast checks immediately.</p></div></details>
@@ -103,6 +104,7 @@ button { padding: 7px; margin: 6px 6px 6px 0; }
       <span id="timelineSummary">Waiting for forecast.</span>
       <button id="timelineToggle" class="timeline-toggle" type="button" aria-expanded="true" aria-controls="timelineContent">Hide wind chart</button>
     </div>
+    <div id="periodSummary" role="status" title="Maximum available SWAN TPS across the lake for the selected wind case; missing cells can hide a larger value.">Max available wave period (Tp): waiting for forecast</div>
     <div id="timelineContent">
       <div class="chart-scroll" id="chartScroll">
         <div class="chart-axis"><svg id="windAxis" aria-hidden="true" hidden></svg></div>
@@ -126,6 +128,32 @@ const localTimeFormat = new Intl.DateTimeFormat("sv-SE", {timeZone: "Pacific/Auc
 const localOffsetFormat = new Intl.DateTimeFormat("en-NZ", {timeZone: "Pacific/Auckland", timeZoneName: "shortOffset"});
 const localWeekdayFormat = new Intl.DateTimeFormat("en-NZ", {timeZone: "Pacific/Auckland", weekday: "short"});
 let nextForecastCheck = 0;
+const periodMaxima = fetch("data/period-maxima.json").then(async response => {
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = await response.json();
+  if (data.quantity !== "TPS" || data.units !== "s" || !data.cases) throw new Error("Invalid period summary");
+  return data.cases;
+});
+periodMaxima.catch(error => console.error("Could not load maximum wave periods:", error));
+function resetPeriod(message) {
+  el("periodSummary").textContent = `Max available wave period (Tp): ${message}`;
+}
+async function showPeriod(id, lakeId, slug, calm) {
+  if (calm) { resetPeriod("undefined in calm"); return; }
+  resetPeriod("loading…");
+  try {
+    const cases = await periodMaxima;
+    if (id !== renderId) return;
+    const value = cases[lakeId]?.[slug];
+    if (!Array.isArray(value) || !Number.isFinite(value[0]) || value[0] <= 0 ||
+        !Number.isInteger(value[1]) || value[1] < 0) throw new Error("Missing or invalid case maximum");
+    resetPeriod(`${value[0].toFixed(2)} s${value[1] ? " · some cells unavailable" : ""}`);
+  } catch (error) {
+    if (id !== renderId) return;
+    console.error("Could not display maximum wave period:", error);
+    resetPeriod("unavailable");
+  }
+}
 document.querySelectorAll(".info").forEach(info => {
   info.addEventListener("mouseenter", () => { info.open = true; });
   info.addEventListener("mouseleave", () => {
@@ -243,6 +271,7 @@ function renderTimeline() {
 }
 function choose() {
   requestId++; renderId++;
+  resetPeriod("waiting for forecast");
   forecast = null; clearOverlay(); renderTimeline();
   el("hour").disabled = el("previous").disabled = el("next").disabled = true;
   el("forecastinfo").textContent = "Loading wind forecast…";
@@ -334,6 +363,7 @@ async function showHour() {
   const n = Number(el("hour").value), speed = forecast.wind_speed_10m[n], direction = forecast.wind_direction_10m[n];
   if (!Number.isFinite(speed) || !Number.isFinite(direction) || direction < 0 || direction > 360 || speed < 0 || speed > 30) {
     renderId++; clearOverlay();
+    resetPeriod("unavailable for these winds");
     el("caseinfo").textContent = `${forecast.time[n]}: missing or out-of-range wind; no wave lookup.`;
     return;
   }
@@ -343,6 +373,7 @@ async function showHour() {
 async function showCase(speed, direction, description) {
   const id = ++renderId;
   clearOverlay();
+  resetPeriod("loading…");
   showWindArrow(speed, direction);
   const s = 5 * Math.round(speed / 5), d = s === 0 ? 0 : (30 * Math.round(direction / 30)) % 360;
   const slug = s === 0 ? "calm_analytic" : `u${String(s).padStart(2, "0")}_d${String(d).padStart(3, "0")}`;
@@ -353,6 +384,7 @@ async function showCase(speed, direction, description) {
     const response = await fetch(base + "status.json", {cache: "no-store"});
     if (id !== renderId) return;
     if (response.status === 404) {
+      resetPeriod("case unavailable");
       el("caseinfo").textContent = description + (s === 0 ? "\nCalm estimate is not available for this lake." : "\nWave estimate not yet available for these winds.");
       return;
     }
@@ -360,10 +392,12 @@ async function showCase(speed, direction, description) {
     const status = await response.json();
     if (id !== renderId) return;
     if (status.status !== (s === 0 ? "analytic_calm" : "validated")) {
+      resetPeriod("case unavailable");
       el("caseinfo").textContent = description + "\nWave estimate unavailable: this simulation did not pass its checks.";
       return;
     }
     overlay = L.imageOverlay(base + "hs_overlay_palette4.png", selected.overlay_bounds, {opacity: 0.9}).addTo(map);
+    showPeriod(id, selected.objectid, slug, s === 0);
     overlay.on("error", () => { if (id === renderId) el("caseinfo").textContent = description + "\nCase image could not be loaded."; });
     el("preview").href = base + "hs_preview_palette4.png";
     el("preview").hidden = false;
@@ -372,7 +406,10 @@ async function showCase(speed, direction, description) {
         (speed > 0 ? " Forecast wind is nonzero and was rounded down to calm." : "")
       : "\nEstimated wave heights shown on map.");
   } catch (error) {
-    if (id === renderId) el("caseinfo").textContent = description + `\nCould not load case: ${error.message}`;
+    if (id === renderId) {
+      resetPeriod("case unavailable");
+      el("caseinfo").textContent = description + `\nCould not load case: ${error.message}`;
+    }
   }
 }
 el("refresh").addEventListener("click", () => fetchForecast(true));

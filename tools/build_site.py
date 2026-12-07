@@ -7,6 +7,8 @@ from pathlib import Path, PurePosixPath
 import shutil
 import zipfile
 
+from period_maxima import build_period_maxima
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -33,10 +35,16 @@ def main():
                 total += entry.file_size
     if total > 900_000_000:
         raise ValueError(f"Extracted release exceeds 900 MB budget: {total}")
+    if PurePosixPath("data/period-maxima.json") in names:
+        raise ValueError("Release contains an unexpected generated period summary")
+    maxima = build_period_maxima(args.archives / "site-data.zip", expected["version"])
     shutil.copytree(repo / "site", args.output)
     for path in archives:
         with zipfile.ZipFile(path) as archive:
             archive.extractall(args.output)
+    (args.output / "data" / "period-maxima.json").write_text(
+        json.dumps(maxima, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8"
+    )
     size = sum(path.stat().st_size for path in args.output.rglob("*") if path.is_file())
     if size > 900_000_000:
         raise ValueError(f"Site exceeds 900 MB budget: {size}")

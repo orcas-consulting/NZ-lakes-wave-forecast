@@ -31,6 +31,10 @@ give the map more room.
 
 Wave colours use a fixed 0-3 m scale with 0.25 m ticks and extra detail at
 low heights. Values above 3 m use the top colour; numeric grids are not clipped.
+The timeline also shows the maximum available smoothed peak period (Tp) in
+seconds across the lake for the selected wind case. Calm has no defined Tp.
+Some SWAN cells have no Tp even where Hs exists; the banner flags such cases,
+and the maximum of available cells may be lower than the unknown true maximum.
 
 For the original research workspace's local preview, keep its server running
 and refresh its generated page after each website change:
@@ -40,7 +44,9 @@ python tools\sync_preview.py --workspace ..
 ```
 
 This uses the same interface and direct Open-Meteo request as the website,
-with local paths for its existing data and Leaflet assets. Reload
+with local paths for its existing data and Leaflet assets. The sync reads and
+verifies `build\release-v1.2\site-data.zip`; use `--site-data` to supply that
+pinned archive from another location. Reload
 `/swan_viewer.html` in the local preview after synchronising.
 
 ## Python model

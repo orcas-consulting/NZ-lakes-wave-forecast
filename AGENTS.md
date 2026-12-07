@@ -22,7 +22,12 @@ project changes.
   using explicitly synthetic winds; see [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 - `tools/sync_preview.py`: regenerate the original workspace's local viewer
   from `site/index.html` after every website change. Never edit that generated
-  preview separately; only asset and source-document paths differ.
+  preview separately; it embeds the verified period summary, and adjusts
+  asset and source-document paths. Supply `--site-data` if the pinned ZIP is
+  not at `build/release-v1.2/site-data.zip`.
+- `tools/period_maxima.py`: derives a compact maximum TPS and unavailable-cell
+  count per case from validated, checksum-pinned release provenance. The site
+  builder and preview sync share this generator; never maintain maxima by hand.
 - `tools/add_wave_period.py`: separate, resumable real SWAN TPS reruns;
   preserve original cases and require exact original Hs/depth reproduction.
 - `.github/workflows/`: tests and release-pinned GitHub Pages deployment.
@@ -83,7 +88,9 @@ and authorised regenerating all 40 lakes. Original cases contain no periods
 or spectra; do not manufacture Tp from Hs. TPS is undefined for calm or
 zero-Hs cells, represented by NaN. Release v1.2.0 contains Tp for all 40 lakes;
 the older Hs-only releases explicitly reject a Tp request.
-No Tp layer was requested for the website.
+The website shows a single maximum-available-Tp banner for the selected case,
+not a Tp map. Calm is undefined; cases with missing TPS cells are flagged,
+because their true maximum may exceed the maximum of available values.
 
 A real Taupo `60683/u05_d000` rerun passed in 45.14 seconds, reproduced
 original Hs and depth exactly, and returned TPS 0.6444-3.067 seconds.
@@ -129,7 +136,7 @@ asset digests. Commit `5ba19d3` passed Tests `47729222313`; release workflow
 `47729250471` deployed successfully. The live manifest identifies all 40
 lakes as TPS-enabled. The default public Python API and actual
 `--include-tp` CLI/NetCDF export were verified against the local release.
-Live HTML is unchanged; no Tp website layer was added.
+The numeric period release did not add a Tp website layer.
 See [regeneration](docs/REGENERATION.md) for exact commands and retry rules.
 
 The 14-day benchmark (145 times including +336 h, 40 lakes, 5,800 grids)

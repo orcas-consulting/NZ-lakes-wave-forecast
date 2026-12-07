@@ -5,6 +5,10 @@ large data. `data_release.json` pins the data release tag and SHA-256 of
 `site-data.zip` and `lookup.zip`. The Pages workflow downloads those
 release assets using the built-in GitHub token, checks both hashes, checks
 archive paths and assembles `site/` plus `data/`, with a 900 MB guard.
+The build derives `data/period-maxima.json` from the pinned release's
+validated TPS provenance. It checks all 72 cases per lake and includes each
+maximum and its count of unavailable cells. Rebuilding with a new data
+release automatically updates the banner; do not hand-edit the summary.
 It uploads a GitHub Pages artifact; the deployment must be enabled in the
 repository Pages settings with GitHub Actions as its source.
 
