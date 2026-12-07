@@ -123,6 +123,13 @@ The assembled site is 465,764,323 bytes, comfortably below 900 MB.
 0-3 m images; the numeric API now supports Tp using the default data URL.
 Local verification details are in `build/release-v1.2/validation.json`.
 Never publish a partial period library.
+Release v1.2.0 is published and GitHub independently confirmed both uploaded
+asset digests. Commit `5ba19d3` passed Tests `47729222313`; release workflow
+`47729238926` successfully dispatched protected main, and Pages workflow
+`47729250471` deployed successfully. The live manifest identifies all 40
+lakes as TPS-enabled. The default public Python API and actual
+`--include-tp` CLI/NetCDF export were verified against the local release.
+Live HTML is unchanged; no Tp website layer was added.
 See [regeneration](docs/REGENERATION.md) for exact commands and retry rules.
 
 The 14-day benchmark (145 times including +336 h, 40 lakes, 5,800 grids)
