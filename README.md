@@ -2,12 +2,12 @@
 
 This repository contains two related products: a static seven-day wind/wave
 viewer and a Python library that maps a wind time series to significant wave
-height (Hs) grids for 40 lake polygons. Both use the same precomputed SWAN
-lookup data and lake IDs.
+height (Hs) and optional peak-period (Tp) grids for 40 lake polygons. Both use
+the same precomputed SWAN lookup data and lake IDs.
 
-Release `v1.1.0` packages 40 lakes and 2,880 non-calm cases in approximately
-377 MB of release assets; the assembled website occupies approximately
-376 MB, below the 900 MB build guard. Raw source data are not in Git.
+Release `v1.2.0` packages 40 lakes and 2,880 non-calm Hs/Tp cases in approximately
+467 MB of release assets; the assembled website occupies approximately
+466 MB, below the 900 MB build guard. Raw source data are not in Git.
 
 **Not for boating or safety decisions.** Results have not been validated
 against wave observations. They assume uniform steady winds and fixed,
@@ -84,18 +84,19 @@ SWAN can leave Tp unavailable even where Hs is present; these cells remain
 missing rather than receiving an estimated period.
 The website does not display Tp.
 
-**Data availability:** regeneration of all 2,880 cases for the 40 lakes is
-in progress. The existing `v1.0.0` and colour-only `v1.1.0` data are Hs-only
-and explicitly reject a Tp request. Do not use the default published data
-endpoint for Tp until a complete Tp-enabled release is published.
+**Data availability:** `v1.2.0` includes TPS for all 2,880 cases and 40 lakes.
+The default published data endpoint supports Tp. The older `v1.0.0` and
+colour-only `v1.1.0` data are Hs-only and explicitly reject a Tp request.
 
-Once that release is available, extract its data and use, for example:
+For example, using the default published data:
 
 ```powershell
-nz-lake-waves predict --lake 60683 --wind examples\wind.csv --output waves_with_tp.nc --data extracted\data --include-tp
+nz-lake-waves predict --lake 60683 --wind examples\wind.csv --output waves_with_tp.nc --include-tp
 ```
 
-Or add `data=r"extracted\data", include_tp=True` to the Python call above.
+Or add `include_tp=True` to the Python call above and read `waves.tp_s`.
+For offline use extract both v1.2.0 ZIPs and add `--data extracted\data`
+or `data=r"extracted\data"`.
 See [regeneration](docs/REGENERATION.md) for the solver rerun procedure.
 
 Names must match exactly, case-insensitively; ambiguous names are rejected.

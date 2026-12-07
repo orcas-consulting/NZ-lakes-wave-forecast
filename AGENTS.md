@@ -76,23 +76,23 @@ HTML (LF versus the Windows working copy's CRLF), reports v1.1.0, and serves
 matching palette4 assets. All three viewport checks also passed on the public
 site, and the Python default data endpoint returned a v1.1.0 Taupo grid.
 
-## Current peak-period regeneration
+## Completed peak-period release
 
 The owner explicitly selected **smoothed spectral peak period, SWAN TPS**,
 and authorised regenerating all 40 lakes. Original cases contain no periods
 or spectra; do not manufacture Tp from Hs. TPS is undefined for calm or
-zero-Hs cells, represented by NaN. The existing published data are Hs-only;
-the API rejects a Tp request until a complete Tp-enabled release is supplied.
+zero-Hs cells, represented by NaN. Release v1.2.0 contains Tp for all 40 lakes;
+the older Hs-only releases explicitly reject a Tp request.
 No Tp layer was requested for the website.
 
 A real Taupo `60683/u05_d000` rerun passed in 45.14 seconds, reproduced
 original Hs and depth exactly, and returned TPS 0.6444-3.067 seconds.
-The full 2,880-case batch is running detached in PowerShell session **2274**,
-four workers with `OMP_NUM_THREADS=1`. Its output is
-`build/period-runs-tps/`; `summary.json` tracks progress and `run.lock`
-records the runner PID. Do not launch another batch against that directory.
-Historic solver runtime suggests approximately seven hours at four workers,
-not a guaranteed completion time.
+The full 2,880-case batch in detached PowerShell session **2274** completed
+with exit code 0: all cases validated, zero failures, four workers with
+`OMP_NUM_THREADS=1`, 28,669 seconds (7.96 hours) before packaging.
+Its output is `build/period-runs-tps/`; the final `summary.json` includes
+per-case source/solver/TPS hashes and quality records. The active lock was
+removed on normal completion. Do not start a duplicate regeneration.
 
 An initial batch in session 2235 was stopped after discovering that SWAN
 can report its -9 TPS exception on cells with positive Hs (two cells in
@@ -102,20 +102,27 @@ check was too strict. These cells now remain NaN, with explicit
 zero or other invalid period values are still rejected. Tp and Hs masks can
 differ. Nine rejected and four interrupted generated attempts were preserved
 in `build/period-runs-tps-attempts-20261207/`; 53 successful cases were kept.
-The replacement batch revalidates those successes and reruns the archived
+The replacement batch revalidated those successes and reran the archived
 attempts; original Hs cases were not changed.
-At 2026-12-06 17:26 UTC (7 December NZDT), the replacement batch had
-137/2,880 validated cases, zero failures and 59 reported unavailable TPS
-cells. Progress remains in `build/period-runs-tps/summary.json`; this is not
-a complete period dataset yet. Actual rerun, packaging and NetCDF checks
-confirmed the two missing TPS cells in `u05_d030` while preserving all Hs.
+The completed release was independently verified: all 2,880 packed Tp
+grids match the raw solver outputs; all original Hs/calm/x/y arrays and
+every existing website asset/scenario are unchanged. All 40 lakes passed
+145-time-step, 14-day synthetic Hs/Tp NetCDF round-trip checks, including
+values, masks, coordinates, timestamps and data version. This is a numeric
+validation, not a real 14-day weather forecast or observational validation.
+There are 111,326 missing Tp case-cell entries on positive-Hs cells, about
+0.24% of 46,031,422 entries; the worst case is Lake Rototoa (1850), 5 m/s
+from 90 degrees, about 7.9%. Missing Tp remains NaN and is never filled.
 
-On successful completion, the same detached command automatically packages
-`build/release-v1.2/` using `--period-data` and version `v1.2.0`.
-It does **not** upload or publish this release. Next agent: inspect the final
-summary, verify all period cubes/masks and original Hs identity, measure
-asset/site sizes, then publish checksum-pinned assets using
-[deployment](docs/DEPLOYMENT.md). Never publish a partial period library.
+`build/release-v1.2/lookup.zip`: 204,688,196 bytes, SHA-256
+`6c9dc8f5cc100d5ea42da3a5e525d26b911695227cdb71b4af39f5fb7a014382`.
+`site-data.zip`: 262,430,978 bytes, SHA-256
+`15e94d480e774b1a42eff612f9a333bf93f6eb45ad9dbff23406597e472e943e`.
+The assembled site is 465,764,323 bytes, comfortably below 900 MB.
+`data_release.json` pins v1.2.0. The website remains Hs-only with the same
+0-3 m images; the numeric API now supports Tp using the default data URL.
+Local verification details are in `build/release-v1.2/validation.json`.
+Never publish a partial period library.
 See [regeneration](docs/REGENERATION.md) for exact commands and retry rules.
 
 The 14-day benchmark (145 times including +336 h, 40 lakes, 5,800 grids)

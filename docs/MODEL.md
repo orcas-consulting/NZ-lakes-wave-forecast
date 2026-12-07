@@ -51,6 +51,13 @@ For example, Taupo `u05_d030` has two such cells with Hs about 0.008 m.
 Their periods are not interpolated or inferred. Zero TPS on positive-Hs
 cells, nonfinite output and other negative values are rejected.
 
+The completed v1.2.0 library has 111,326 unavailable Tp **case-cell entries**
+out of 46,031,422 positive-Hs entries (about 0.24%); these are not distinct
+geographic cells. The largest per-case missing fraction is about 7.9% for
+Lake Rototoa, LINZ 1850, 5 m/s wind from 90 degrees. Preserve these masks.
+Stored TPS values span approximately 0.5326-21.7 seconds; these are model
+outputs, not an observationally validated period range.
+
 `write_netcdf` writes CF-style coordinates, CRS, input winds, reference-level
 metadata, UTC time and missing values. Output is never overwritten. The CLI
 expects CSV headers `time,wind_speed_ms,wind_from_degrees`, with ISO 8601

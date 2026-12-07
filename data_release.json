@@ -1,13 +1,13 @@
 {
-  "version": "v1.1.0",
+  "version": "v1.2.0",
   "assets": {
     "lookup.zip": {
-      "bytes": 117275082,
-      "sha256": "50e8a322842c9918206fe92cf4ec22b3b8a4ddb9ad506ce62d44ed1754f408c1"
+      "bytes": 204688196,
+      "sha256": "6c9dc8f5cc100d5ea42da3a5e525d26b911695227cdb71b4af39f5fb7a014382"
     },
     "site-data.zip": {
-      "bytes": 260202965,
-      "sha256": "dd08a69e6b5495f597089467d7662e35477041514450e50b4e72a5777c6f810e"
+      "bytes": 262430978,
+      "sha256": "15e94d480e774b1a42eff612f9a333bf93f6eb45ad9dbff23406597e472e943e"
     }
   }
 }

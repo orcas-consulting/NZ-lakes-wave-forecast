@@ -100,3 +100,5 @@ roughly seven hours, but this is only an estimate and depends on contention
 and the actual TPS runs. The first real Taupo TPS check passed in 45 seconds,
 with unchanged Hs/depth and periods 0.6444-3.067 s. Numerical convergence
 and exact reproduction do not constitute observational validation.
+The completed v1.2.0 four-worker batch took 7.96 hours before packaging,
+with all 2,880 cases passing and zero failures.
